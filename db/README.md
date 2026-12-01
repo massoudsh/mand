@@ -3,6 +3,8 @@
 این پوشه لایهٔ دادهٔ MVP را نگه می‌دارد. داده‌ها مصنوعی‌اند، اما بر مبنای الگوهای متداول CRM/Retention طراحی شده‌اند: ارزش ۹۰روزه، احتمال churn، uplift تخمینی، هزینهٔ مشوق، و محدودیت‌های سیاستی.
 
 - `seed.json`: دادهٔ قابل‌تکرار برای توسعه و دمو
+- `radar.json`: اسکن ده رقیب و سناریوهای سفر/کانال/کیف پول/آزمایش/زمان ارسال
+- `intelligence.json`: پنج رقیب برتر، پروفایل مشتری، پیشنهادها، رضایت و سلامت اتصال
 - `schema.sql`: users، segments، decisions، campaigns، experiments، audit_log و جداول idempotency/رزرو/ارسال
 - `store.py`: bridge تراکنشی Python/SQLite؛ فعال‌سازی با `BEGIN IMMEDIATE` و پارامترهای SQL
 - `mand.sqlite`: فایل runtime خارج از Git؛ migration/seed از npm scripts در README ریشه

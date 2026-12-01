@@ -111,7 +111,7 @@ test('HTTP contracts: roles, concurrency, explanation, readiness and safe errors
       assert.equal(item.explanation.confidence, null);
     }
   }
-  for (const route of ['/', '/app.js', '/styles.css', '/api/health', '/api/ready', '/api/comparison', '/api/report', '/api/growth']) {
+  for (const route of ['/', '/app.js', '/styles.css', '/api/health', '/api/ready', '/api/comparison', '/api/report', '/api/growth', '/api/intelligence', '/api/customers/usr_1042']) {
     assert.equal((await fetch(base + route)).status, 200);
   }
   const comparison = await (await fetch(base + '/api/comparison')).json();

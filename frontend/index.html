@@ -16,6 +16,7 @@
         <button class="tab" data-view="campaigns" type="button">کمپین</button>
         <button class="tab" data-view="report" type="button">گزارش</button>
         <button class="tab" data-view="growth" type="button">موتور رشد</button>
+        <button class="tab" data-view="intelligence" type="button">هوش مشتری</button>
         <button class="tab" data-view="comparison" type="button">مقایسهٔ رقابتی</button>
       </nav>
       <div class="hero-copy">
@@ -84,13 +85,37 @@
       <div class="table-wrap"><table><thead><tr><th>سگمنت</th><th>بهترین پنجره</th><th>نرخ باز شدن</th><th>باز شدن پیش‌بینی‌شده</th><th>فشار هفتگی</th><th>وضعیت سقف</th></tr></thead><tbody id="timing"></tbody></table></div>
     </section>
 
+    <section class="view" data-view-panel="intelligence">
+      <header class="section-heading"><div><p class="eyebrow">پنج رقیب برتر · <span id="int-as-of">—</span></p><h2>هوش مشتری و حاکمیت ارسال</h2></div><span id="int-summary" class="hint">—</span></header>
+      <p class="hint" id="int-methodology"></p>
+      <div class="table-wrap"><table class="matrix"><thead><tr><th>رقیب</th><th>بازار</th><th>پنج قابلیت برجسته</th><th>یادداشت</th></tr></thead><tbody id="int-rivals"></tbody></table></div>
+      <div id="int-ranking" class="ranking"></div>
+
+      <h3 class="subheading">۱ · پروفایل ۳۶۰ و تایم‌لاین یکپارچه</h3>
+      <label for="customer-picker">کاربر را انتخاب کنید</label>
+      <select id="customer-picker"></select>
+      <div id="customer-detail" class="customer-detail"></div>
+
+      <h3 class="subheading">۲ · تصمیم پیشنهاد بعدی</h3>
+      <div id="int-offers" class="offer-grid"></div>
+
+      <h3 class="subheading">۳ · حاکمیت رضایت، DND و سقف فرکانس</h3>
+      <div class="table-wrap"><table><thead><tr><th>کمپین</th><th>کانال</th><th>مخاطب</th><th>بدون رضایت</th><th>DND</th><th>سقف فرکانس</th><th>ساعات سکوت</th><th>قابل ارسال</th></tr></thead><tbody id="int-suppression"></tbody></table></div>
+
+      <h3 class="subheading">۴ · سلامت اتصال و همگام‌سازی داده</h3>
+      <div class="table-wrap"><table><thead><tr><th>اتصال</th><th>آخرین همگام‌سازی</th><th>نرخ خطا</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody id="int-health"></tbody></table></div>
+
+      <h3 class="subheading">۵ · امتیاز RFM و ارزش عمر مشتری</h3>
+      <div class="table-wrap"><table><thead><tr><th>کاربر</th><th>سگمنت</th><th>تازگی</th><th>تکرار</th><th>مبلغ</th><th>گروه</th><th>ارزش عمر</th></tr></thead><tbody id="int-rfm"></tbody></table></div>
+    </section>
+
     <section class="view" data-view-panel="comparison">
       <header class="section-heading"><div><p class="eyebrow">برگهٔ مقایسه · <span id="as-of">—</span></p><h2>ما در برابر بازار ایران</h2></div><span id="gap-summary" class="hint">—</span></header>
       <div class="legend"><span class="dot full"></span>پوشش کامل <span class="dot partial"></span>با فاصله <span class="dot empty"></span>نبودن</div>
       <div class="table-wrap"><table class="matrix"><thead><tr><th>قابلیت</th><th>وضعیت ماند</th><th>قوی‌ترین رقیب</th><th>شکاف</th></tr></thead><tbody id="comparison"></tbody></table></div>
       <h3 class="subheading">سه قابلیت پرآوازهٔ رقبا که کلون کردیم</h3>
       <ol id="top-features" class="top-features"></ol>
-      <h3 class="subheading">پنج قابلیت بعدی برای بستن شکاف بازار</h3>
+      <h3 class="subheading">پنج قابلیت اولویت‌دار که پوشش داده شد</h3>
       <div id="priority-features" class="priority-grid"></div>
     </section>
 

@@ -6,6 +6,7 @@ const { buildOverview, loadSeed } = require('./data');
 const { buildComparison } = require('./market');
 const { buildSegments, buildCampaigns, buildReport } = require('./features');
 const { growthSnapshot } = require('./radar');
+const { buildIntelligence, getCustomer } = require('./intelligence');
 const { createStore } = require('./store');
 const { createDispatcher } = require('./dispatch');
 const { readConfig, authorize } = require('./config');
@@ -42,6 +43,12 @@ function createServer({ config = readConfig(), store = createStore(config.dbPath
         if (url.pathname === '/api/campaigns') return sendJson(response, 200, { campaigns: buildCampaigns({ campaigns: store.run('campaigns') }) });
         if (url.pathname === '/api/report') return sendJson(response, 200, buildReport());
         if (url.pathname === '/api/growth') return sendJson(response, 200, growthSnapshot(buildCampaigns({ campaigns: store.run('campaigns') })));
+        if (url.pathname === '/api/intelligence') return sendJson(response, 200, buildIntelligence());
+        const customerMatch = url.pathname.match(/^\/api\/customers\/([a-zA-Z0-9_-]+)$/);
+        if (customerMatch) {
+          const customer = getCustomer(customerMatch[1]);
+          return customer ? sendJson(response, 200, customer) : failure(response, 404, 'customer_not_found');
+        }
         if (files[url.pathname]) {
           const [file, type] = files[url.pathname];
           const content = fs.readFileSync(path.join(frontendDir, file));

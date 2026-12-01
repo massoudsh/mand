@@ -1,0 +1,621 @@
+{
+  "asOf": "۱۴۰۵/۰۹",
+  "scanDate": "2026-12-01",
+  "methodology": "پنج رقیب برتر (سه بین‌المللی و دو ایرانی) بر اساس حضور در فهرست‌های بازار آذر ۱۴۰۵ انتخاب شدند. هفت قابلیت در صفحه‌های محصول عمومی شناسایی شد؛ پنج قابلیتی که ماند نداشت (پروفایل ۳۶۰، تصمیم پیشنهاد، حاکمیت رضایت، سلامت اتصال و RFM) اضافه شد و دو قابلیت سفر و مخاطب پیش‌بینی‌شده که از قبل وجود داشت دوباره ساخته نشد. هر ردیف برآورد تحلیلی است و با قرارداد دادهٔ رسمی تأیید نشده است.",
+  "featureCatalog": [
+    {
+      "key": "customerProfile",
+      "label": "پروفایل ۳۶۰ و تایم‌لاین"
+    },
+    {
+      "key": "offerDecisioning",
+      "label": "تصمیم پیشنهاد بعدی"
+    },
+    {
+      "key": "consentGovernance",
+      "label": "رضایت، DND و سقف فرکانس"
+    },
+    {
+      "key": "dataSync",
+      "label": "سلامت اتصال و همگام‌سازی"
+    },
+    {
+      "key": "rfmScoring",
+      "label": "امتیاز RFM و ارزش عمر"
+    },
+    {
+      "key": "journeyOrchestration",
+      "label": "سازندهٔ سفر و اتوماسیون"
+    },
+    {
+      "key": "predictiveSegments",
+      "label": "مخاطب پیش‌بینی‌شده"
+    }
+  ],
+  "rivals": [
+    {
+      "name": "Braze",
+      "country": "international",
+      "category": "Customer engagement",
+      "features": [
+        "customerProfile",
+        "offerDecisioning",
+        "consentGovernance",
+        "dataSync",
+        "journeyOrchestration"
+      ],
+      "note": "Offer decisioning با قواعد واجدشرایطی، سقف و حذف تکراری"
+    },
+    {
+      "name": "CleverTap",
+      "country": "international",
+      "category": "Retention platform",
+      "features": [
+        "customerProfile",
+        "consentGovernance",
+        "dataSync",
+        "predictiveSegments",
+        "offerDecisioning"
+      ],
+      "note": "پروفایل رفتاری چندساله و مخاطب پیش‌بینی‌شده"
+    },
+    {
+      "name": "Insider One",
+      "country": "international",
+      "category": "Personalization suite",
+      "features": [
+        "customerProfile",
+        "offerDecisioning",
+        "predictiveSegments",
+        "consentGovernance",
+        "dataSync"
+      ],
+      "note": "تصمیم لحظه‌ای پیشنهاد و حاکمیت رضایت در چند کانال"
+    },
+    {
+      "name": "پیام‌گستر CRM",
+      "country": "iran",
+      "category": "CRM سازمانی",
+      "features": [
+        "customerProfile",
+        "dataSync",
+        "consentGovernance",
+        "rfmScoring",
+        "journeyOrchestration"
+      ],
+      "note": "پروندهٔ یکپارچهٔ مشتری، مرکز تماس و اتوماسیون بازاریابی"
+    },
+    {
+      "name": "وفادار",
+      "country": "iran",
+      "category": "باشگاه مشتریان",
+      "features": [
+        "customerProfile",
+        "rfmScoring",
+        "offerDecisioning",
+        "consentGovernance",
+        "dataSync"
+      ],
+      "note": "امتیاز مشتری، سطح عضویت و مشوق قابل‌ردیابی"
+    }
+  ],
+  "features": [
+    {
+      "key": "customerProfile",
+      "title": "پروفایل ۳۶۰ و تایم‌لاین یکپارچه",
+      "capability": "ادغام رویداد خرید، کمپین، پشتیبانی، وفاداری و رضایت در یک نمای واحد برای هر کاربر."
+    },
+    {
+      "key": "consentGovernance",
+      "title": "حاکمیت رضایت و سقف فرکانس",
+      "capability": "کنترل رضایت هر کانال، do-not-disturb، ساعات سکوت و سقف هفتگی پیش از هر ارسال."
+    },
+    {
+      "key": "dataSync",
+      "title": "پایش سلامت اتصال و همگام‌سازی",
+      "capability": "وضعیت هر اتصال بر اساس تأخیر همگام‌سازی، نرخ خطا و تغییر schema."
+    },
+    {
+      "key": "offerDecisioning",
+      "title": "تصمیم پیشنهاد بعدی",
+      "capability": "فیلتر واجدشرایطی، دورهٔ خنک‌شدن و رتبه‌بندی پیشنهاد بر اساس ارزش خالص به ازای هزینه."
+    },
+    {
+      "key": "rfmScoring",
+      "title": "امتیاز RFM و ارزش عمر مشتری",
+      "capability": "امتیاز تازگی، تکرار و مبلغ خرید با برچسب گروه و تخمین ارزش عمر."
+    }
+  ],
+  "customers": [
+    {
+      "id": "usr_1042",
+      "name": "کاربر ۱۰۴۲",
+      "segment": "وفادارِ در معرض ریزش",
+      "segmentCode": "at-risk",
+      "recencyDays": 9,
+      "frequency": 14,
+      "monetary": 84000000,
+      "avgOrder": 6000000,
+      "lastOfferDaysAgo": 12,
+      "holdout": false,
+      "dnd": false,
+      "sendsLast7Days": 2,
+      "consent": {
+        "push": true,
+        "sms": true,
+        "inapp": true,
+        "email": true,
+        "whatsapp": false
+      },
+      "events": [
+        {
+          "at": "2026-11-30T19:40",
+          "type": "order",
+          "title": "خرید ۶٫۲ میلیون ریالی",
+          "channel": "inapp",
+          "amount": 6200000
+        },
+        {
+          "at": "2026-11-29T20:30",
+          "type": "campaign",
+          "title": "Push بازگشت — تحویل شبیه‌سازی‌شده",
+          "channel": "push"
+        },
+        {
+          "at": "2026-11-27T11:05",
+          "type": "loyalty",
+          "title": "مصرف ۵۰۰ امتیاز",
+          "channel": "inapp"
+        },
+        {
+          "at": "2026-11-24T09:10",
+          "type": "support",
+          "title": "تماس پشتیبانی: تأخیر ارسال"
+        }
+      ]
+    },
+    {
+      "id": "usr_2318",
+      "name": "کاربر ۲۳۱۸",
+      "segment": "فعالِ فرصت‌پذیر",
+      "segmentCode": "promising",
+      "recencyDays": 3,
+      "frequency": 9,
+      "monetary": 27000000,
+      "avgOrder": 3000000,
+      "lastOfferDaysAgo": 9,
+      "holdout": false,
+      "dnd": false,
+      "sendsLast7Days": 1,
+      "consent": {
+        "push": true,
+        "sms": false,
+        "inapp": true,
+        "email": true,
+        "whatsapp": true
+      },
+      "events": [
+        {
+          "at": "2026-11-30T12:15",
+          "type": "order",
+          "title": "خرید ۳٫۱ میلیون ریالی",
+          "channel": "inapp",
+          "amount": 3100000
+        },
+        {
+          "at": "2026-11-28T18:00",
+          "type": "campaign",
+          "title": "بنر In-app شخصی‌سازی‌شده",
+          "channel": "inapp"
+        },
+        {
+          "at": "2026-11-25T10:20",
+          "type": "consent",
+          "title": "رضایت پیامک لغو شد",
+          "channel": "sms"
+        },
+        {
+          "at": "2026-11-21T16:40",
+          "type": "order",
+          "title": "خرید ۲٫۴ میلیون ریالی",
+          "channel": "inapp",
+          "amount": 2400000
+        }
+      ]
+    },
+    {
+      "id": "usr_0774",
+      "name": "کاربر ۰۷۷۴",
+      "segment": "در خطرِ خاموشی",
+      "segmentCode": "dormant",
+      "recencyDays": 65,
+      "frequency": 4,
+      "monetary": 22000000,
+      "avgOrder": 5500000,
+      "lastOfferDaysAgo": 20,
+      "holdout": false,
+      "dnd": false,
+      "sendsLast7Days": 2,
+      "consent": {
+        "push": true,
+        "sms": true,
+        "inapp": true,
+        "email": false,
+        "whatsapp": false
+      },
+      "events": [
+        {
+          "at": "2026-11-26T18:45",
+          "type": "campaign",
+          "title": "SMS بازگشت — تحویل شبیه‌سازی‌شده",
+          "channel": "sms"
+        },
+        {
+          "at": "2026-11-18T10:00",
+          "type": "support",
+          "title": "درخواست بازیابی حساب"
+        },
+        {
+          "at": "2026-10-30T14:20",
+          "type": "order",
+          "title": "خرید ۵٫۵ میلیون ریالی",
+          "channel": "sms",
+          "amount": 5500000
+        },
+        {
+          "at": "2026-09-26T09:00",
+          "type": "consent",
+          "title": "رضایت پیامک ثبت شد",
+          "channel": "sms"
+        }
+      ]
+    },
+    {
+      "id": "usr_5139",
+      "name": "کاربر ۵۱۳۹",
+      "segment": "کم‌ارزشِ پرریسک",
+      "segmentCode": "low-value",
+      "recencyDays": 40,
+      "frequency": 3,
+      "monetary": 9000000,
+      "avgOrder": 3000000,
+      "lastOfferDaysAgo": 3,
+      "holdout": true,
+      "dnd": true,
+      "sendsLast7Days": 3,
+      "consent": {
+        "push": false,
+        "sms": false,
+        "inapp": true,
+        "email": false,
+        "whatsapp": false
+      },
+      "events": [
+        {
+          "at": "2026-11-29T09:00",
+          "type": "campaign",
+          "title": "گروه کنترل آزمایش — بدون ارسال"
+        },
+        {
+          "at": "2026-11-14T12:30",
+          "type": "order",
+          "title": "خرید ۳ میلیون ریالی",
+          "channel": "inapp",
+          "amount": 3000000
+        },
+        {
+          "at": "2026-10-20T11:15",
+          "type": "support",
+          "title": "شکایت از قیمت"
+        }
+      ]
+    },
+    {
+      "id": "usr_3881",
+      "name": "کاربر ۳۸۸۱",
+      "segment": "وفادارِ پایدار",
+      "segmentCode": "champions",
+      "recencyDays": 2,
+      "frequency": 20,
+      "monetary": 60000000,
+      "avgOrder": 3000000,
+      "lastOfferDaysAgo": 30,
+      "holdout": false,
+      "dnd": false,
+      "sendsLast7Days": 1,
+      "consent": {
+        "push": true,
+        "sms": true,
+        "inapp": true,
+        "email": true,
+        "whatsapp": true
+      },
+      "events": [
+        {
+          "at": "2026-11-30T08:50",
+          "type": "order",
+          "title": "خرید ۳ میلیون ریالی",
+          "channel": "email",
+          "amount": 3000000
+        },
+        {
+          "at": "2026-11-28T10:00",
+          "type": "loyalty",
+          "title": "ارتقا به سطح طلایی",
+          "channel": "inapp"
+        },
+        {
+          "at": "2026-11-15T13:00",
+          "type": "campaign",
+          "title": "خبرنامهٔ محتوایی",
+          "channel": "email"
+        },
+        {
+          "at": "2026-11-02T17:30",
+          "type": "order",
+          "title": "خرید ۳ میلیون ریالی",
+          "channel": "inapp",
+          "amount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "usr_6942",
+      "name": "کاربر ۶۹۴۲",
+      "segment": "بازگشتیِ ارزشمند",
+      "segmentCode": "promising",
+      "recencyDays": 16,
+      "frequency": 11,
+      "monetary": 66000000,
+      "avgOrder": 6000000,
+      "lastOfferDaysAgo": 11,
+      "holdout": false,
+      "dnd": false,
+      "sendsLast7Days": 2,
+      "consent": {
+        "push": true,
+        "sms": true,
+        "inapp": true,
+        "email": true,
+        "whatsapp": true
+      },
+      "events": [
+        {
+          "at": "2026-11-30T20:10",
+          "type": "order",
+          "title": "خرید ۶٫۱ میلیون ریالی",
+          "channel": "push",
+          "amount": 6100000
+        },
+        {
+          "at": "2026-11-26T19:00",
+          "type": "campaign",
+          "title": "Push بازگشت وجه — تحویل شبیه‌سازی‌شده",
+          "channel": "push"
+        },
+        {
+          "at": "2026-11-12T11:00",
+          "type": "loyalty",
+          "title": "دریافت ۷۰۰ امتیاز",
+          "channel": "inapp"
+        },
+        {
+          "at": "2026-10-28T15:20",
+          "type": "support",
+          "title": "پرسش دربارهٔ بازگشت وجه"
+        }
+      ]
+    }
+  ],
+  "rfm": {
+    "margin": 0.35,
+    "retentionYears": {
+      "champion": 3,
+      "loyal": 2,
+      "at-risk": 1,
+      "lost": 0.5,
+      "potential": 1
+    },
+    "recencyThresholds": [
+      7,
+      14,
+      30,
+      60
+    ],
+    "frequencyThresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "monetaryThresholds": [
+      10000000,
+      25000000,
+      50000000,
+      75000000
+    ]
+  },
+  "offers": [
+    {
+      "id": "of_cashback",
+      "label": "بازگشت وجه ۵٪",
+      "channel": "In-app",
+      "cost": 900000,
+      "cooldownDays": 14,
+      "uplift": {
+        "champions": 0.02,
+        "at-risk": 0.18,
+        "promising": 0.09,
+        "dormant": 0.15,
+        "low-value": 0.05
+      }
+    },
+    {
+      "id": "of_discount",
+      "label": "تخفیف ۱۰٪",
+      "channel": "SMS",
+      "cost": 1500000,
+      "cooldownDays": 21,
+      "uplift": {
+        "champions": 0.03,
+        "at-risk": 0.12,
+        "promising": 0.1,
+        "dormant": 0.08,
+        "low-value": 0.04
+      }
+    },
+    {
+      "id": "of_shipping",
+      "label": "ارسال رایگان",
+      "channel": "Push",
+      "cost": 250000,
+      "cooldownDays": 7,
+      "uplift": {
+        "champions": 0.05,
+        "at-risk": 0.09,
+        "promising": 0.12,
+        "dormant": 0.06,
+        "low-value": 0.03
+      }
+    },
+    {
+      "id": "of_points",
+      "label": "۵۰۰ امتیاز هدیه",
+      "channel": "In-app",
+      "cost": 350000,
+      "cooldownDays": 10,
+      "uplift": {
+        "champions": 0.06,
+        "at-risk": 0.07,
+        "promising": 0.11,
+        "dormant": 0.1,
+        "low-value": 0.02
+      }
+    },
+    {
+      "id": "of_content",
+      "label": "محتوای ویژه",
+      "channel": "Email",
+      "cost": 60000,
+      "cooldownDays": 3,
+      "uplift": {
+        "champions": 0.02,
+        "at-risk": 0.05,
+        "promising": 0.06,
+        "dormant": 0.04,
+        "low-value": 0.02
+      }
+    }
+  ],
+  "suppression": {
+    "quietHours": {
+      "start": 21,
+      "end": 8,
+      "quietShare": 0.18
+    },
+    "frequencyShare": 0.12,
+    "weeklyCap": 2,
+    "segments": {
+      "default": {
+        "push": 0.8,
+        "sms": 0.75,
+        "inapp": 0.9,
+        "email": 0.6,
+        "whatsapp": 0.5,
+        "dnd": 0.05
+      },
+      "champions": {
+        "push": 0.94,
+        "sms": 0.86,
+        "inapp": 0.98,
+        "email": 0.82,
+        "whatsapp": 0.71,
+        "dnd": 0.01
+      },
+      "at-risk": {
+        "push": 0.83,
+        "sms": 0.78,
+        "inapp": 0.9,
+        "email": 0.66,
+        "whatsapp": 0.58,
+        "dnd": 0.03
+      },
+      "promising": {
+        "push": 0.88,
+        "sms": 0.8,
+        "inapp": 0.93,
+        "email": 0.7,
+        "whatsapp": 0.6,
+        "dnd": 0.02
+      },
+      "dormant": {
+        "push": 0.71,
+        "sms": 0.74,
+        "inapp": 0.8,
+        "email": 0.5,
+        "whatsapp": 0.44,
+        "dnd": 0.08
+      },
+      "low-value": {
+        "push": 0.62,
+        "sms": 0.59,
+        "inapp": 0.72,
+        "email": 0.4,
+        "whatsapp": 0.33,
+        "dnd": 0.12
+      }
+    }
+  },
+  "integrations": [
+    {
+      "id": "crm",
+      "label": "CRM مشتری",
+      "lastSyncMinutes": 4,
+      "slaMinutes": 15,
+      "failureRate": 0.01,
+      "schemaDrift": false,
+      "recordsLastSync": 128400,
+      "pendingRecords": 12
+    },
+    {
+      "id": "sms",
+      "label": "درگاه پیامک",
+      "lastSyncMinutes": 2,
+      "slaMinutes": 10,
+      "failureRate": 0.04,
+      "schemaDrift": false,
+      "recordsLastSync": 98400,
+      "pendingRecords": 0
+    },
+    {
+      "id": "push",
+      "label": "سرویس Push",
+      "lastSyncMinutes": 1,
+      "slaMinutes": 10,
+      "failureRate": 0.21,
+      "schemaDrift": false,
+      "recordsLastSync": 210300,
+      "pendingRecords": 4200
+    },
+    {
+      "id": "warehouse",
+      "label": "انبار داده",
+      "lastSyncMinutes": 95,
+      "slaMinutes": 60,
+      "failureRate": 0.02,
+      "schemaDrift": false,
+      "recordsLastSync": 512000,
+      "pendingRecords": 8900
+    },
+    {
+      "id": "loyalty",
+      "label": "دفتر کل امتیاز",
+      "lastSyncMinutes": 26,
+      "slaMinutes": 30,
+      "failureRate": 0.06,
+      "schemaDrift": true,
+      "recordsLastSync": 76400,
+      "pendingRecords": 310
+    }
+  ]
+}

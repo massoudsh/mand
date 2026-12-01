@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { buildComparison } = require('./market');
 const { growthSnapshot } = require('./radar');
+const { buildIntelligence, getCustomer } = require('./intelligence');
 
 function mountApp() {
   const elements = new Map();
@@ -45,4 +46,24 @@ test('growth view renders the ten-rival scan and five integrations without a bro
   assert.ok(element('#loyalty').innerHTML.includes('بازگشت وجه'));
   assert.ok(!element('#rivals').innerHTML.includes('<script'));
   assert.equal(element('#scan-summary').textContent.includes('۱۰'), true);
+});
+
+test('customer intelligence view renders five rivals, offers, governance and 360 without a browser', () => {
+  const { context, element } = mountApp();
+  context.intel = buildIntelligence();
+  vm.runInContext('renderIntelligence(intel)', context);
+  assert.equal((element('#int-rivals').innerHTML.match(/<tr>/g) || []).length, 5);
+  assert.equal((element('#int-ranking').innerHTML.match(/rank-chip/g) || []).length, 7);
+  assert.equal((element('#int-rfm').innerHTML.match(/<tr>/g) || []).length, 6);
+  assert.equal((element('#int-offers').innerHTML.match(/offer-card/g) || []).length, 6);
+  assert.equal((element('#int-suppression').innerHTML.match(/<tr>/g) || []).length, 3);
+  assert.equal((element('#int-health').innerHTML.match(/<tr>/g) || []).length, 5);
+  assert.equal((element('#customer-picker').innerHTML.match(/<option/g) || []).length, 6);
+  assert.ok(element('#int-offers').innerHTML.includes('دورهٔ خنک‌شدن'));
+  context.customer = getCustomer('usr_1042');
+  vm.runInContext('renderCustomerDetail(customer)', context);
+  const detail = element('#customer-detail').innerHTML;
+  assert.ok(detail.includes('خرید ۶٫۲ میلیون ریالی'));
+  assert.ok(detail.includes('whatsapp') && detail.includes('لغو'));
+  assert.ok(!detail.includes('<script'));
 });
