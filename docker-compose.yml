@@ -10,6 +10,9 @@ services:
       ENABLE_LIVE_SENDS: "false"
       MAND_APPROVER_KEY: ${MAND_APPROVER_KEY:-}
       MAND_VIEWER_KEY: ${MAND_VIEWER_KEY:-}
+      MAND_PILOT_TENANT: ${MAND_PILOT_TENANT:-}
+      MAND_PILOT_KEY: ${MAND_PILOT_KEY:-}
+      MAND_PILOT_BUDGET_IRR: ${MAND_PILOT_BUDGET_IRR:-10000000}
     volumes:
       - mand-data:/data
     restart: unless-stopped

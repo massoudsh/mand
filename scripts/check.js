@@ -8,7 +8,7 @@ for (const dir of ['backend', 'frontend', 'scripts']) {
     if (result.status !== 0) process.exit(1);
   }
 }
-const python = spawnSync('python3', ['-c', 'import ast,pathlib; ast.parse(pathlib.Path("db/store.py").read_text())'], { cwd: root, stdio: 'inherit' });
+const python = spawnSync('python3', ['-c', 'import ast,pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("db").glob("*.py")]'], { cwd: root, stdio: 'inherit' });
 if (python.status !== 0) process.exit(1);
 for (const file of ['seed.json', 'features.json', 'market.json', 'radar.json', 'intelligence.json']) JSON.parse(fs.readFileSync(path.join(root, 'db', file), 'utf8'));
 console.log('JavaScript, Python and JSON syntax checks passed');

@@ -10,6 +10,7 @@ const { buildIntelligence, getCustomer } = require('./intelligence');
 const { createStore } = require('./store');
 const { createDispatcher } = require('./dispatch');
 const { readConfig, authorize } = require('./config');
+const { pilotConfig, runPilot } = require('./pilot');
 
 const frontendDir = path.join(__dirname, '..', 'frontend');
 const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'application/javascript'], '/styles.css': ['styles.css', 'text/css'] };
@@ -23,13 +24,17 @@ function failure(response, status, code) {
   return sendJson(response, status, { error: { code, message: code.replaceAll('_', ' ') } });
 }
 
-function createServer({ config = readConfig(), store = createStore(config.dbPath), dispatcher = createDispatcher(store), autoDispatch = true } = {}) {
-  const server = http.createServer((request, response) => {
+function createServer({ config = readConfig(), store = createStore(config.dbPath), dispatcher = createDispatcher(store), autoDispatch = true, pilot = null } = {}) {
+  const server = http.createServer(async (request, response) => {
     response.setHeader('X-Request-Id', randomUUID());
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     try {
       const url = new URL(request.url, 'http://localhost');
+      if (url.pathname.startsWith('/api/pilot/')) {
+        const result = await runPilot(request, url.pathname, pilot, store);
+        return result.code ? failure(response, result.status, result.code) : sendJson(response, result.status, result.body);
+      }
       if (request.method === 'GET') {
         if (url.pathname === '/api/health') return sendJson(response, 200, { status: 'ok' });
         if (url.pathname === '/api/ready') {
@@ -76,15 +81,24 @@ function createServer({ config = readConfig(), store = createStore(config.dbPath
     timer.unref();
     server.once('close', () => clearInterval(timer));
   }
+  if (pilot && autoDispatch) {
+    const timer = setInterval(() => {
+      try { store.run('pilot_tick', { tenant: pilot.tenant, budget: pilot.budget, now: Math.floor(Date.now() / 1000) }); }
+      catch { console.error('Pilot scheduler could not complete its tick'); }
+    }, 30_000);
+    timer.unref();
+    server.once('close', () => clearInterval(timer));
+  }
   return server;
 }
 
 if (require.main === module) {
   const config = readConfig();
+  const pilot = pilotConfig(process.env);
   const store = createStore(config.dbPath);
   store.run('migrate');
   store.run('seed');
-  createServer({ config, store }).listen(config.port, () => console.log(`Mand simulation server on port ${config.port}`));
+  createServer({ config, store, pilot }).listen(config.port, () => console.log(`Mand simulation server on port ${config.port}`));
 }
 
 module.exports = { createServer };

@@ -17,6 +17,7 @@
         <button class="tab" data-view="report" type="button">گزارش</button>
         <button class="tab" data-view="growth" type="button">موتور رشد</button>
         <button class="tab" data-view="intelligence" type="button">هوش مشتری</button>
+        <button class="tab" data-view="pilot" type="button">پایلوت</button>
         <button class="tab" data-view="comparison" type="button">مقایسهٔ رقابتی</button>
       </nav>
       <div class="hero-copy">
@@ -107,6 +108,18 @@
 
       <h3 class="subheading">۵ · امتیاز RFM و ارزش عمر مشتری</h3>
       <div class="table-wrap"><table><thead><tr><th>کاربر</th><th>سگمنت</th><th>تازگی</th><th>تکرار</th><th>مبلغ</th><th>گروه</th><th>ارزش عمر</th></tr></thead><tbody id="int-rfm"></tbody></table></div>
+    </section>
+
+    <section class="view" data-view-panel="pilot">
+      <header class="section-heading"><h2>پایلوت نگهداشت</h2><span class="pill">بدون ارسال واقعی</span></header>
+      <p>اختلاف مشاهده‌شده در دورهٔ ۱۴ روزه، اثر علّی کمپین نیست. هزینه و سود مدل‌شده جداگانه گزارش می‌شوند.</p>
+      <form id="pilot-form">
+        <label for="pilot-key">کلید پایلوت</label>
+        <input id="pilot-key" type="password" dir="ltr" autocomplete="off" required>
+        <button type="submit">دریافت گزارش</button>
+      </form>
+      <p id="pilot-status" role="status"></p>
+      <div id="pilot-results"></div>
     </section>
 
     <section class="view" data-view-panel="comparison">
