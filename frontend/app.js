@@ -232,6 +232,39 @@ async function loadCustomer(id) {
   }
 }
 
+function renderPilot(report) {
+  const rial = (value) => value === null ? '—' : `${formatCount(Math.round(value))} ریال`;
+  const labels = { scheduled: 'زمان‌بندی شده', holdout: 'کنترل', cancelled: 'لغو شده', blocked: 'مسدود', would_send: 'ارسال فرضی' };
+  document.querySelector('#pilot-results').innerHTML = `
+    <p>آزمون: ${formatCount(report.arms.treatment.mature)} از ${formatCount(report.arms.treatment.assigned)} کامل · کنترل: ${formatCount(report.arms.holdout.mature)} از ${formatCount(report.arms.holdout.assigned)} کامل</p>
+    <p>اختلاف مشاهده‌شده به‌ازای هر کاربر: ${rial(report.observedDifference)} · بازهٔ ۹۵٪: ${report.observedDifference95CI?.map(rial).join(' تا ') ?? '—'}</p>
+    <p>هزینهٔ فرضی: ${rial(report.modeledSpend)} از ${rial(report.budget)} · سود مدل‌شده: ${rial(report.modeledNet)} · روش پایه: ${rial(report.baselineModeledNet)}</p>
+    <div class="table-wrap"><table><thead><tr><th>شناسهٔ کاربر</th><th>وضعیت</th><th>دلیل</th><th>پیشنهاد</th></tr></thead><tbody>${report.recentJourneys.map((row) => `
+      <tr><td>${escape(row.customerId)}</td><td>${escape(labels[row.state] ?? row.state)}</td><td>${escape(row.reason ?? '—')}</td><td>${escape(row.offer ?? '—')}</td></tr>`).join('') || '<tr><td colspan="4">هنوز مسیری ثبت نشده است.</td></tr>'}</tbody></table></div>`;
+}
+
+document.querySelector('#pilot-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const input = document.querySelector('#pilot-key');
+  const status = document.querySelector('#pilot-status');
+  const button = event.currentTarget.querySelector('button');
+  button.disabled = true;
+  const authorization = `Bearer ${input.value}`;
+  input.value = '';
+  document.querySelector('#pilot-results').textContent = '';
+  status.textContent = 'در حال دریافت…';
+  try {
+    const response = await fetch('/api/pilot/report', { headers: { Authorization: authorization } });
+    if (!response.ok) {
+      status.textContent = response.status === 404 ? 'پایلوت فعال نیست.' : response.status === 401 ? 'کلید پایلوت معتبر نیست.' : 'دریافت گزارش ناموفق بود.';
+      return;
+    }
+    renderPilot(await response.json());
+    status.textContent = '';
+  } catch { status.textContent = 'دریافت گزارش ناموفق بود.'; }
+  finally { button.disabled = false; }
+});
+
 function showView(view) {
   document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.view === view));
   document.querySelectorAll('[data-view-panel]').forEach((panel) => panel.classList.toggle('active', panel.dataset.viewPanel === view));
