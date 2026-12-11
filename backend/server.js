@@ -13,7 +13,12 @@ const { readConfig, authorize } = require('./config');
 const { pilotConfig, runPilot } = require('./pilot');
 
 const frontendDir = path.join(__dirname, '..', 'frontend');
-const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'application/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+const files = {
+  '/': ['index.html', 'text/html'],
+  '/app.js': ['app.js', 'application/javascript'],
+  '/styles.css': ['styles.css', 'text/css'],
+  '/fonts/Vazirmatn.woff2': ['fonts/Vazirmatn.woff2', 'font/woff2']
+};
 
 function sendJson(response, status, body) {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -57,7 +62,11 @@ function createServer({ config = readConfig(), store = createStore(config.dbPath
         if (files[url.pathname]) {
           const [file, type] = files[url.pathname];
           const content = fs.readFileSync(path.join(frontendDir, file));
-          response.writeHead(200, { 'content-type': `${type}; charset=utf-8` });
+          const isFont = file.endsWith('.woff2');
+          response.writeHead(200, {
+            'content-type': isFont ? type : `${type}; charset=utf-8`,
+            'cache-control': isFont ? 'public, max-age=31536000, immutable' : 'no-cache'
+          });
           return response.end(content);
         }
         return failure(response, 404, 'not_found');
