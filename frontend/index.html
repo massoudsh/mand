@@ -14,19 +14,24 @@
   <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
   <div class="app">
     <aside class="sidebar">
-      <a class="brand" href="#overview" aria-label="ماند، نمای کلی">
+      <a class="brand" href="#room" aria-label="ماند، میز تصمیم">
         <span class="brand-mark" aria-hidden="true">م</span>
         <span class="brand-copy"><strong>ماند</strong><small>مرکز تصمیم</small></span>
       </a>
       <nav class="nav" aria-label="بخش‌های محصول">
-        <p class="nav-label">تحلیل</p>
-        <a class="nav-link" href="#overview" data-view="overview">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>نمای کلی</span>
+        <p class="nav-label">تصمیم</p>
+        <a class="nav-link is-active" href="#room" data-view="room" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1.2 1.2L7.5 4.8M4 12l1.2 1.2 2.3-2.4M4 18l1.2 1.2 2.3-2.4"/></svg>
+          <span>میز تصمیم</span>
         </a>
+        <p class="nav-label">بینش</p>
         <a class="nav-link" href="#customers" data-view="customers">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/></svg>
           <span>مشتریان</span>
+        </a>
+        <a class="nav-link" href="#market" data-view="market">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3.5 3 12.5 0 16M12 4c-3 3.5-3 12.5 0 16"/></svg>
+          <span>بازار</span>
         </a>
         <a class="nav-link" href="#report" data-view="report">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-5M20 20V9"/></svg>
@@ -40,10 +45,6 @@
         <a class="nav-link" href="#growth" data-view="growth">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/></svg>
           <span>رشد و آزمایش</span>
-        </a>
-        <a class="nav-link" href="#market" data-view="market">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3.5 3 12.5 0 16M12 4c-3 3.5-3 12.5 0 16"/></svg>
-          <span>بازار</span>
         </a>
         <p class="nav-label">عملیات</p>
         <a class="nav-link" href="#pilot" data-view="pilot">
@@ -60,8 +61,8 @@
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-title">
-          <p class="eyebrow" id="page-eyebrow">مرکز تصمیم</p>
-          <h1 id="page-title">نمای کلی</h1>
+          <p class="eyebrow" id="page-eyebrow">سیاست‌نامه، تصمیم، تأیید و اجرا</p>
+          <h1 id="page-title">میز تصمیم</h1>
         </div>
         <div class="topbar-actions">
           <span class="status-chip"><span class="status-dot"></span>دادهٔ دمو</span>
@@ -75,29 +76,67 @@
       <p class="alert" id="app-error" role="alert" hidden>بارگذاری داده با خطا روبه‌رو شد. اتصال را بررسی و دوباره تلاش کنید.</p>
 
       <main id="main">
-        <section class="page is-active" data-view-panel="overview">
-          <div class="kpis" aria-label="شاخص‌های تصمیم">
-            <article class="kpi"><p>ارزش افزایشی پیش‌بینی‌شده</p><strong id="value">—</strong><small>برای تصمیم‌های پیشنهادی</small></article>
-            <article class="kpi"><p>بازده مورد انتظار</p><strong id="roi">—</strong><small>نسبت ارزش افزایشی به مشوق</small></article>
-            <article class="kpi"><p>بودجهٔ رزروشده</p><strong id="budget">—</strong><small id="remaining">—</small></article>
-            <article class="kpi"><p>مداخله‌های اولویت‌دار</p><strong id="interventions">—</strong><small>در این نوبت تصمیم</small></article>
+        <section class="page is-active" data-view-panel="room">
+          <section class="room-hero">
+            <div class="room-hero-copy">
+              <p class="eyebrow">گردش‌کار تصمیم</p>
+              <h2>از سیاست‌نامه تا اجرای شبیه‌سازی، در یک میز</h2>
+              <p>هر تصمیم پیشنهادی از فیلترهای سیاست‌نامه می‌گذرد؛ تأیید، بودجه را رزرو می‌کند و اجرا فقط رسید شبیه‌سازی ثبت می‌کند. هیچ پیام واقعی ارسال نمی‌شود.</p>
+              <div class="budget-meter" id="room-meter" aria-hidden="true"></div>
+            </div>
+            <ol class="flow" id="room-steps" aria-label="مراحل گردش‌کار"></ol>
+          </section>
+
+          <div class="kpis" aria-label="شاخص‌های میز تصمیم">
+            <article class="kpi"><p>بودجهٔ رزروشده</p><strong id="room-committed">—</strong><small id="room-budget-note">—</small></article>
+            <article class="kpi"><p>بودجهٔ باقی‌مانده</p><strong id="room-remaining">—</strong><small id="room-eligible">—</small></article>
+            <article class="kpi"><p>ارزش افزایشی در گردش</p><strong id="room-active-value">—</strong><small id="room-state-note">—</small></article>
+            <article class="kpi"><p>حداقل بازده سیاست</p><strong id="room-policy-roi">—</strong><small id="room-policy-version">—</small></article>
           </div>
 
-          <section class="panel">
-            <header class="panel-head">
-              <div><p class="eyebrow">صف تصمیم امروز</p><h2>کجا مداخله کنیم؟</h2></div>
-              <div class="segmented" role="group" aria-label="فیلتر تصمیم‌ها">
-                <button type="button" data-filter="all" aria-pressed="true">همه</button>
-                <button type="button" data-filter="recommended" aria-pressed="false">فقط پیشنهادها</button>
-              </div>
-            </header>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>کاربر / سگمنت</th><th>ریسک</th><th>اثر افزایشی</th><th>اقدام پیشنهادی</th><th>زمان</th><th>چرا؟</th></tr></thead>
-                <tbody id="decisions"></tbody>
-              </table>
-            </div>
-          </section>
+          <div class="room-layout">
+            <section class="panel room-queue-panel">
+              <header class="panel-head">
+                <div><p class="eyebrow">صف تصمیم</p><h2>تصمیم‌هایی که منتظر شماست</h2></div>
+                <label class="field field--inline" for="room-approver-key">
+                  <span>کلید مسئول تأیید</span>
+                  <input id="room-approver-key" type="password" autocomplete="off" dir="ltr" placeholder="••••••••••••">
+                </label>
+              </header>
+              <p class="note">برای تأیید، تعویق، رد یا اجرا کلید مسئول تأیید لازم است. کلید فقط در حافظهٔ همین صفحه می‌ماند و ذخیره نمی‌شود.</p>
+              <p id="room-status" class="status-line" role="status" aria-live="polite"></p>
+              <div id="decision-queue" class="queue"></div>
+            </section>
+
+            <aside class="room-rail">
+              <section class="panel policy-panel">
+                <header class="panel-head">
+                  <div><p class="eyebrow">سیاست‌نامه</p><h2>قواعد این میز</h2></div>
+                  <span class="pill" id="policy-version">نسخه —</span>
+                </header>
+                <form id="policy-form" novalidate>
+                  <div class="policy-grid">
+                    <label class="field" for="policy-budget"><span>سقف بودجه (میلیون ریال)</span><input id="policy-budget" type="number" min="0" step="1" inputmode="numeric" required></label>
+                    <label class="field" for="policy-roi"><span>حداقل بازده (×)</span><input id="policy-roi" type="number" min="0" max="100" step="0.1" inputmode="decimal" required></label>
+                    <label class="field" for="policy-uplift"><span>حداقل اثر افزایشی (٪)</span><input id="policy-uplift" type="number" min="0" max="100" step="1" inputmode="decimal" required></label>
+                    <label class="field" for="policy-cap"><span>سقف هر مشوق (میلیون ریال)</span><input id="policy-cap" type="number" min="0" step="1" inputmode="numeric" required></label>
+                  </div>
+                  <p class="policy-lock"><span class="status-dot"></span>حفاظت از گروه کنترل همیشه روشن است و قابل حذف نیست.</p>
+                  <p id="policy-meta" class="hint"></p>
+                  <button class="btn btn--secondary btn--block" id="policy-submit" type="submit">ثبت نسخهٔ جدید سیاست</button>
+                </form>
+                <p id="policy-status" class="status-line" role="status" aria-live="polite"></p>
+              </section>
+
+              <section class="panel activity-panel">
+                <header class="panel-head">
+                  <div><p class="eyebrow">دفتر رخداد</p><h2>آخرین تغییرها</h2></div>
+                  <span class="hint">۲۰ رخداد اخیر</span>
+                </header>
+                <ol id="room-events" class="activity"></ol>
+              </section>
+            </aside>
+          </div>
         </section>
 
         <section class="page" data-view-panel="customers">

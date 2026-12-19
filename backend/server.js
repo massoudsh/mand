@@ -11,6 +11,7 @@ const { createStore } = require('./store');
 const { createDispatcher } = require('./dispatch');
 const { readConfig, authorize } = require('./config');
 const { pilotConfig, runPilot } = require('./pilot');
+const { roomSnapshot, parseAction, parsePolicy, readJson } = require('./room');
 
 const frontendDir = path.join(__dirname, '..', 'frontend');
 const files = {
@@ -27,6 +28,20 @@ function sendJson(response, status, body) {
 
 function failure(response, status, code) {
   return sendJson(response, status, { error: { code, message: code.replaceAll('_', ' ') } });
+}
+
+// Shared write guard for approver-only mutations that must be idempotent JSON requests.
+function writeGuard(request, response, config) {
+  const identity = authorize(request.headers.authorization, config);
+  if (!identity) { failure(response, 401, 'authentication_required'); return null; }
+  if (identity.role !== 'approver') { failure(response, 403, 'approver_required'); return null; }
+  const key = request.headers['idempotency-key'];
+  if (typeof key !== 'string' || !/^[\w-]{8,128}$/.test(key)) { failure(response, 400, 'idempotency_key_required'); return null; }
+  if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    failure(response, 415, 'json_required');
+    return null;
+  }
+  return { identity, key };
 }
 
 function createServer({ config = readConfig(), store = createStore(config.dbPath), dispatcher = createDispatcher(store), autoDispatch = true, pilot = null } = {}) {
@@ -48,6 +63,7 @@ function createServer({ config = readConfig(), store = createStore(config.dbPath
           return sendJson(response, 200, { status: 'ok', mode: 'simulation' });
         }
         if (url.pathname === '/api/overview') return sendJson(response, 200, buildOverview({ ...loadSeed(), decisions: store.run('decisions') }));
+        if (url.pathname === '/api/room') return sendJson(response, 200, roomSnapshot(store));
         if (url.pathname === '/api/comparison') return sendJson(response, 200, buildComparison());
         if (url.pathname === '/api/segments') return sendJson(response, 200, { segments: buildSegments({ segments: store.run('segments') }) });
         if (url.pathname === '/api/campaigns') return sendJson(response, 200, { campaigns: buildCampaigns({ campaigns: store.run('campaigns') }) });
@@ -70,6 +86,31 @@ function createServer({ config = readConfig(), store = createStore(config.dbPath
           return response.end(content);
         }
         return failure(response, 404, 'not_found');
+      }
+      const decisionMatch = url.pathname.match(/^\/api\/decisions\/([a-zA-Z0-9_-]{1,64})\/actions$/);
+      if (request.method === 'POST' && decisionMatch) {
+        const guard = writeGuard(request, response, config);
+        if (!guard) return undefined;
+        let body;
+        try { body = await readJson(request); }
+        catch (status) { return failure(response, status, status === 413 ? 'body_too_large' : 'invalid_json'); }
+        const input = parseAction(body);
+        if (!input) return failure(response, 400, 'invalid_action_request');
+        const result = store.run('decision_act', { decisionId: decisionMatch[1], actor: guard.identity.actor, key: guard.key, ...input });
+        if (result.code) return failure(response, result.status, result.code);
+        return sendJson(response, result.status, { ...result.body, room: roomSnapshot(store) });
+      }
+      if (request.method === 'PUT' && url.pathname === '/api/policy') {
+        const guard = writeGuard(request, response, config);
+        if (!guard) return undefined;
+        let body;
+        try { body = await readJson(request); }
+        catch (status) { return failure(response, status, status === 413 ? 'body_too_large' : 'invalid_json'); }
+        const input = parsePolicy(body);
+        if (!input) return failure(response, 400, 'invalid_policy');
+        const result = store.run('policy_update', { actor: guard.identity.actor, key: guard.key, ...input });
+        if (result.code) return failure(response, result.status, result.code);
+        return sendJson(response, result.status, { ...result.body, room: roomSnapshot(store) });
       }
       const match = url.pathname.match(/^\/api\/campaigns\/([a-zA-Z0-9_-]+)\/activate$/);
       if (request.method !== 'POST' || !match) return failure(response, 405, 'method_not_allowed');

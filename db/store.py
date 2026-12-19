@@ -4,16 +4,20 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from pilot import execute as execute_pilot
+from room import execute as execute_room
 
 
 def execute(db, action, args):
     if action == 'migrate':
         db.executescript(Path(__file__).with_name('schema.sql').read_text())
         db.executescript(Path(__file__).with_name('pilot.sql').read_text())
+        db.executescript(Path(__file__).with_name('room.sql').read_text())
         return {'version': 1}
     db.execute('BEGIN IMMEDIATE')
     if action.startswith('pilot_'):
         return execute_pilot(db, action, args)
+    if action in ('room_snapshot', 'decision_act', 'policy_update'):
+        return execute_room(db, action, args)
     if action == 'seed':
         root = Path(__file__).parent
         features = json.loads((root / 'features.json').read_text())

@@ -35,3 +35,7 @@ None of these numbers validate production uplift, revenue, or delivery. They exi
 - The customer 360 timeline merges synthetic events from purchases, campaigns, support, loyalty, and consent. No CRM, contact-centre, or loyalty system is connected.
 
 All rows carry `sourceType: "market-scan"` or `sourceType: "synthetic"` with `confidence: null`. These numbers exercise the API, UI, and policy rules; they are not evidence of competitor performance, customer value, or deliverability.
+
+## Decision room guardrails (0.5.0)
+
+The default policy in `db/room.py` (850,000,000 IRR budget, 2.0× minimum expected ROI, 0.1 minimum uplift score, 50,000,000 IRR incentive cap) is a demo guardrail, not a partner-tuned threshold. Eligibility compares the synthetic decision fields (`status`, `upliftScore`, `expectedValue`, `incentive`) against that policy and the committed budget. Approval reserves the synthetic incentive; execution only records a `simulation-…` receipt and an event. No message is sent, and holdout protection cannot be disabled through the API.

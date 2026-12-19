@@ -7,18 +7,42 @@ const decimal = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigit
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 const VIEWS = {
-  overview: { title: 'نمای کلی', eyebrow: 'مرکز تصمیم' },
+  room: { title: 'میز تصمیم', eyebrow: 'سیاست‌نامه، تصمیم، تأیید و اجرا' },
   customers: { title: 'مشتریان', eyebrow: 'پروفایل، ارزش و پیشنهاد' },
-  campaigns: { title: 'کمپین‌ها', eyebrow: 'اجرا و حاکمیت ارسال' },
-  growth: { title: 'رشد و آزمایش', eyebrow: 'مشوق، آزمایش و زمان‌بندی' },
   market: { title: 'بازار', eyebrow: 'رقیبان و شکاف محصول' },
   report: { title: 'گزارش', eyebrow: 'عملکرد شش‌ماهه' },
+  campaigns: { title: 'کمپین‌ها', eyebrow: 'اجرا و حاکمیت ارسال' },
+  growth: { title: 'رشد و آزمایش', eyebrow: 'مشوق، آزمایش و زمان‌بندی' },
   pilot: { title: 'پایلوت', eyebrow: 'آزمون میدانی' }
 };
 
-const state = { decisions: [], filter: 'all', market: 'wide', payload: null };
+const state = { market: 'wide', payload: null, room: null };
 const activationKeys = new Map();
+const actionKeys = new Map();
 const stateLabels = { draft: 'پیش‌نویس', queued: 'در صف', sending: 'در حال شبیه‌سازی', sent: 'شبیه‌سازی تأیید شد', failed: 'شبیه‌سازی ناموفق' };
+const workflowLabels = { pending: 'در انتظار تصمیم', deferred: 'به تعویق افتاده', approved: 'تأییدشده · بودجه رزرو شد', executed: 'اجرا شد (شبیه‌سازی)', rejected: 'ردشده' };
+const workflowTone = { pending: '', deferred: 'pill--warn', approved: 'pill--info', executed: 'pill--ok', rejected: 'pill--bad' };
+const workflowOrder = { pending: 0, deferred: 1, approved: 2, executed: 3, rejected: 4 };
+const actionVerbs = { approve: 'تأیید و رزرو بودجه', defer: 'تعویق', reject: 'رد', execute: 'اجرای شبیه‌سازی' };
+const eventLabels = { approved: 'تأیید تصمیم', rejected: 'رد تصمیم', deferred: 'تعویق تصمیم', executed: 'اجرای شبیه‌سازی', policy_updated: 'به‌روزرسانی سیاست‌نامه' };
+const policyInputs = ['#policy-budget', '#policy-roi', '#policy-uplift', '#policy-cap'];
+const roomErrors = {
+  decision_already_approved: 'این تصمیم قبلاً تأیید شده است.',
+  decision_already_executed: 'این تصمیم قبلاً اجرا شده است.',
+  decision_rejected: 'این تصمیم رد شده است.',
+  decision_not_pending: 'فقط تصمیمِ در انتظار قابل تعویق است.',
+  decision_not_approved: 'ابتدا تصمیم را تأیید و بودجه را رزرو کنید.',
+  decision_already_rejected: 'این تصمیم قبلاً رد شده است.',
+  decision_not_found: 'این تصمیم پیدا نشد.',
+  not_recommended: 'سیاست‌نامه این مورد را برای مداخله پیشنهاد نمی‌کند.',
+  below_min_uplift: 'اثر افزایشی از حداقل سیاست کمتر است.',
+  below_min_roi: 'بازده مورد انتظار از حداقل سیاست کمتر است.',
+  incentive_cap_exceeded: 'مشوق از سقف مجاز سیاست بیشتر است.',
+  budget_exceeded: 'بودجهٔ باقی‌مانده برای این تصمیم کافی نیست.',
+  policy_conflict: 'سیاست‌نامه هم‌زمان تغییر کرده بود؛ نسخهٔ تازه بارگذاری شد.',
+  budget_below_committed: 'سقف بودجه نمی‌تواند کمتر از بودجهٔ رزروشده باشد.',
+  idempotency_conflict: 'همین درخواست با محتوای متفاوت تکرار شده است؛ دوباره تلاش کنید.'
+};
 const bandLabels = { champion: 'قهرمان', loyal: 'وفادار', 'at-risk': 'در خطر', lost: 'از دست‌رفته', potential: 'بالقوه' };
 const offerReasons = { cooldown: 'دورهٔ خنک‌شدن', segment: 'خارج از سگمنت', negative_value: 'ارزش خالص منفی', holdout: 'گروه کنترل' };
 const healthLabels = { healthy: 'سالم', degraded: 'با اختلال', down: 'قطع' };
@@ -34,20 +58,216 @@ function renderExplanation(value) {
   return `<details class="explain"><summary>دلیل و محدودیت‌ها</summary><ul>${value.factors.map((factor) => `<li>${escape(factor)}</li>`).join('')}</ul><p>${escape(value.counterfactual)}</p><small>دادهٔ مصنوعی · اطمینان آماری محاسبه نشده</small></details>`;
 }
 
-function renderDecisions() {
-  const visible = state.filter === 'recommended' ? state.decisions.filter((item) => item.status === 'recommended') : state.decisions;
-  setHtml('#decisions', visible.map((item) => `
-    <tr>
-      <td><span class="cell-title">${escape(item.name)}</span><span class="cell-sub">${escape(item.segment)}</span></td>
-      <td><span class="score ${item.riskScore >= .65 ? 'score--high' : 'score--low'}">${formatScore(item.riskScore)}</span></td>
-      <td><span class="value-up">${formatScore(item.upliftScore)}</span></td>
-      <td><span class="tag ${item.status === 'holdout' ? 'tag--muted' : ''}">${item.status === 'holdout' ? 'بدون مداخله' : `${escape(item.channel)} · ${formatIrr(item.incentive)}`}</span></td>
-      <td>${escape(item.timing)}</td>
-      <td class="cell-reason">${renderExplanation(item.explanation)}</td>
-    </tr>`).join(''));
-  document.querySelectorAll('[data-filter]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.filter === state.filter));
+function policyDetail(detail) {
+  try {
+    const value = JSON.parse(detail);
+    return `نسخهٔ ${formatCount(value.version)} · بودجه ${formatIrr(value.budgetIrr)} · حداقل بازده ${decimal(value.minRoi)}× · حداقل اثر ${formatScore(value.minUplift)} · سقف مشوق ${formatIrr(value.maxIncentiveIrr)}`;
+  } catch {
+    return detail;
+  }
+}
+
+function renderFlight(room) {
+  const open = room.counts.pending + room.counts.deferred;
+  const steps = [
+    { label: 'سیاست‌نامه', meta: `نسخهٔ ${formatCount(room.policy.version)} · سقف ${formatIrr(room.policy.budgetIrr)}`, done: true },
+    { label: 'بررسی و تصمیم', meta: `${formatCount(open)} تصمیم باز · ${formatCount(room.eligible)} واجدشرط`, active: open > 0 },
+    { label: 'تأیید و رزرو بودجه', meta: `${formatCount(room.counts.approved)} آمادهٔ اجرا`, active: room.counts.approved > 0 },
+    { label: 'اجرای شبیه‌سازی', meta: `${formatCount(room.counts.executed)} رسید ثبت‌شده`, active: room.counts.executed > 0 }
+  ];
+  setHtml('#room-steps', steps.map((step, index) => `
+    <li class="flow-step ${step.done ? 'is-done' : ''} ${step.active ? 'is-active' : ''}">
+      <b>${formatCount(index + 1)}</b>
+      <div><strong>${escape(step.label)}</strong><small>${escape(step.meta)}</small></div>
+    </li>`).join(''));
+}
+
+function renderQueue(room) {
+  const items = [...room.decisions].sort((a, b) => {
+    const order = (workflowOrder[a.workflow.state] ?? 9) - (workflowOrder[b.workflow.state] ?? 9);
+    return order || (Number(b.expectedValue) || 0) - (Number(a.expectedValue) || 0);
   });
+  setHtml('#decision-queue', items.map((item) => {
+    const workflow = item.workflow;
+    const blocked = workflow.blockedReason;
+    const open = workflow.state === 'pending' || workflow.state === 'deferred';
+    const actions = [];
+    if (workflow.canApprove) actions.push(`<button class="btn btn--primary btn--sm queue-action" type="button" data-action="approve" data-id="${escape(item.id)}">تأیید و رزرو بودجه</button>`);
+    else if (open && blocked) actions.push(`<button class="btn btn--primary btn--sm" type="button" disabled title="${escape(workflow.blockedMessage)}">تأیید ناممکن</button>`);
+    if (workflow.canExecute) actions.push(`<button class="btn btn--primary btn--sm queue-action" type="button" data-action="execute" data-id="${escape(item.id)}">اجرای شبیه‌سازی</button>`);
+    if (workflow.canDefer) actions.push(`<button class="btn btn--secondary btn--sm queue-action" type="button" data-action="defer" data-id="${escape(item.id)}">تعویق</button>`);
+    if (workflow.canReject) actions.push(`<button class="btn btn--danger btn--sm queue-action" type="button" data-action="reject" data-id="${escape(item.id)}">رد</button>`);
+    const editable = open || workflow.state === 'approved';
+    const initials = String(item.id || '').split('_').pop().slice(0, 2);
+    return `
+    <article class="queue-card state-${escape(workflow.state)}" data-decision="${escape(item.id)}">
+      <header class="queue-card-head">
+        <div class="queue-identity">
+          <span class="avatar" aria-hidden="true">${escape(initials)}</span>
+          <div><h3>${escape(item.name)}</h3><p>${escape(item.segment)} · ${escape(item.id)}</p></div>
+        </div>
+        <span class="pill ${workflowTone[workflow.state] || ''}">${escape(workflowLabels[workflow.state] || workflow.state)}</span>
+      </header>
+      <div class="queue-metrics">
+        <div><small>ریسک نمونه</small><strong class="${item.riskScore >= .65 ? 'score--high' : 'score--low'}">${formatScore(item.riskScore)}</strong></div>
+        <div><small>اثر افزایشی</small><strong class="value-up">${formatScore(item.upliftScore)}</strong></div>
+        <div><small>بازده مورد انتظار</small><strong>${item.roi === null || item.roi === undefined ? '—' : `${decimal(item.roi)}×`}</strong></div>
+        <div><small>پیشنهاد</small><strong>${item.status === 'recommended' ? `${escape(item.channel)} · ${formatIrr(item.incentive)}` : 'بدون مداخله'}</strong></div>
+      </div>
+      <p class="queue-timing">زمان پیشنهادی: ${escape(item.timing)}${workflow.updatedAt ? ` · آخرین تغییر: ${escape(String(workflow.updatedAt).slice(0, 16).replace('T', ' '))}` : ''}</p>
+      ${open && blocked ? `<p class="queue-blocked">مسدودشده با سیاست‌نامه: ${escape(workflow.blockedMessage)}</p>` : ''}
+      ${workflow.receipt ? `<p class="queue-receipt" dir="ltr">رسید شبیه‌سازی: ${escape(workflow.receipt)}</p>` : ''}
+      ${workflow.reason ? `<p class="queue-reason-note">یادداشت تصمیم: ${escape(workflow.reason)}</p>` : ''}
+      ${renderExplanation(item.explanation)}
+      ${editable ? `<label class="queue-note"><span>دلیل تصمیم (اختیاری)</span><input class="queue-reason" data-reason-for="${escape(item.id)}" type="text" maxlength="280" placeholder="مثلاً: اولویت کمپین بازگشت وجه"></label>` : ''}
+      <footer class="queue-actions">${actions.join('') || '<span class="hint">گردش‌کار این تصمیم بسته شده است.</span>'}</footer>
+    </article>`;
+  }).join(''));
+  document.querySelectorAll('.queue-action').forEach((button) => button.addEventListener('click', () => submitDecision(button)));
+}
+
+function renderEvents(room) {
+  const names = new Map(room.decisions.map((item) => [item.id, item.name]));
+  setHtml('#room-events', room.events.length ? room.events.map((event) => `
+    <li class="activity-item activity-${escape(event.event)}">
+      <span class="activity-dot" aria-hidden="true"></span>
+      <div>
+        <strong>${escape(eventLabels[event.event] || event.event)}${event.decisionId === 'policy' ? '' : ` · ${escape(names.get(event.decisionId) || event.decisionId)}`}</strong>
+        <small>${escape(event.actor || 'سامانه')} · ${escape(String(event.timestamp || '').slice(0, 16).replace('T', ' '))}</small>
+        ${event.detail ? `<p>${escape(event.decisionId === 'policy' ? policyDetail(event.detail) : event.detail)}</p>` : ''}
+      </div>
+    </li>`).join('') : '<li class="activity-empty hint">هنوز رخدادی ثبت نشده است؛ اولین تصمیم را بگیرید.</li>');
+}
+
+function renderRoom(room) {
+  state.room = room;
+  const { policy, counts } = room;
+  setText('#room-committed', formatIrr(room.committed));
+  setText('#room-budget-note', `از سقف ${formatIrr(policy.budgetIrr)} · مصرف ${formatScore(room.utilization)}`);
+  setText('#room-remaining', formatIrr(room.remaining));
+  setText('#room-eligible', `${formatCount(room.eligible)} تصمیم واجدشرط تأیید`);
+  setText('#room-active-value', formatIrr(room.activeValue));
+  setText('#room-state-note', `${formatCount(counts.approved)} تأییدشده · ${formatCount(counts.executed)} اجراشده · ${formatCount(counts.rejected)} ردشده`);
+  setText('#room-policy-roi', `${decimal(policy.minRoi)}×`);
+  setText('#room-policy-version', `حداقل اثر ${formatScore(policy.minUplift)} · سقف مشوق ${formatIrr(policy.maxIncentiveIrr)}`);
+  setText('#policy-version', `نسخهٔ ${formatCount(policy.version)}`);
+  setText('#policy-meta', policy.updatedAt ? `آخرین تغییر توسط ${policy.updatedBy || 'سامانه'} · ${String(policy.updatedAt).slice(0, 16).replace('T', ' ')}` : 'مقادیر پیش‌فرض دمو');
+  const width = Math.min(100, Math.max(0, Math.round(room.utilization * 100)));
+  setHtml('#room-meter', `<span style="width:${width}%"></span>`);
+  const values = {
+    '#policy-budget': Math.round(policy.budgetIrr / 1000000),
+    '#policy-roi': policy.minRoi,
+    '#policy-uplift': Number((policy.minUplift * 100).toFixed(1)),
+    '#policy-cap': Math.round(policy.maxIncentiveIrr / 1000000)
+  };
+  for (const [selector, value] of Object.entries(values)) {
+    const input = $(selector);
+    if (input && !input.dataset.dirty) input.value = String(value);
+  }
+  renderFlight(room);
+  renderQueue(room);
+  renderEvents(room);
+}
+
+async function submitDecision(button) {
+  const keyInput = $('#room-approver-key');
+  const status = $('#room-status');
+  const key = keyInput.value;
+  if (!key) {
+    status.textContent = 'کلید مسئول تأیید لازم است.';
+    keyInput.focus();
+    return;
+  }
+  const id = button.dataset.id;
+  const action = button.dataset.action;
+  const verb = actionVerbs[action] || action;
+  if ((action === 'approve' || action === 'execute') && !window.confirm(`${verb}: فقط شبیه‌سازی است و پیامی ارسال نمی‌شود. ادامه می‌دهید؟`)) return;
+  const reasonInput = document.querySelector(`.queue-reason[data-reason-for="${id}"]`);
+  const reason = reasonInput ? reasonInput.value.trim() : '';
+  const cacheKey = `${id}:${action}:${reason}`;
+  if (!actionKeys.has(cacheKey)) actionKeys.set(cacheKey, crypto.randomUUID());
+  const idempotency = actionKeys.get(cacheKey);
+  button.disabled = true;
+  status.textContent = 'در حال ثبت…';
+  try {
+    const response = await fetch(`/api/decisions/${encodeURIComponent(id)}/actions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Idempotency-Key': idempotency, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, reason })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) { keyInput.value = ''; throw new Error('کلید معتبر نیست.'); }
+      if (response.status === 403) throw new Error('نقش مسئول تأیید لازم است.');
+      if (response.status === 409 || response.status === 422) getJson('/api/room').then(renderRoom).catch(() => {});
+      throw new Error(roomErrors[result?.error?.code] || 'درخواست پذیرفته نشد؛ دوباره تلاش کنید.');
+    }
+    actionKeys.delete(cacheKey);
+    status.textContent = `${verb} ثبت شد: ${workflowLabels[result.result.workflowState] || result.result.workflowState}`;
+    renderRoom(result.room);
+  } catch (error) {
+    status.textContent = error.message || 'ارتباط قطع شد؛ با همان درخواست دوباره تلاش کنید.';
+    button.disabled = false;
+  }
+}
+
+async function submitPolicy(event) {
+  event.preventDefault();
+  const status = $('#policy-status');
+  const keyInput = $('#room-approver-key');
+  const button = $('#policy-submit');
+  const room = state.room;
+  if (!room) return;
+  const key = keyInput.value;
+  if (!key) {
+    status.textContent = 'برای ثبت سیاست‌نامه، کلید مسئول تأیید را در صف تصمیم وارد کنید.';
+    keyInput.focus();
+    return;
+  }
+  const raw = policyInputs.map((selector) => $(selector).value.trim());
+  const [budgetRaw, roiRaw, upliftRaw, capRaw] = raw;
+  const budgetIrr = Math.round(Number(budgetRaw) * 1000000);
+  const minRoi = Number(roiRaw);
+  const minUplift = Number((Number(upliftRaw) / 100).toFixed(3));
+  const maxIncentiveIrr = Math.round(Number(capRaw) * 1000000);
+  const invalid = raw.some((value) => !value) || !Number.isFinite(budgetIrr) || budgetIrr < 0
+    || !Number.isFinite(minRoi) || minRoi < 0 || minRoi > 100
+    || !Number.isFinite(minUplift) || minUplift < 0 || minUplift > 1
+    || !Number.isFinite(maxIncentiveIrr) || maxIncentiveIrr < 0;
+  if (invalid) {
+    status.textContent = 'مقادیر سیاست را درست وارد کنید: بودجه و سقف مشوق نامنفی، بازده بین ۰ تا ۱۰۰ و اثر افزایشی بین ۰ تا ۱۰۰٪.';
+    return;
+  }
+  const policy = { budgetIrr, minRoi, minUplift, maxIncentiveIrr };
+  const cacheKey = `policy:${room.policy.version}:${JSON.stringify(policy)}`;
+  if (!actionKeys.has(cacheKey)) actionKeys.set(cacheKey, crypto.randomUUID());
+  button.disabled = true;
+  status.textContent = 'در حال ثبت نسخهٔ جدید…';
+  try {
+    const response = await fetch('/api/policy', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${key}`, 'Idempotency-Key': actionKeys.get(cacheKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedVersion: room.policy.version, policy })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) { keyInput.value = ''; throw new Error('کلید معتبر نیست.'); }
+      if (response.status === 403) throw new Error('نقش مسئول تأیید لازم است.');
+      if (response.status === 409 || response.status === 422) {
+        policyInputs.forEach((selector) => { const input = $(selector); if (input) input.dataset.dirty = ''; });
+        getJson('/api/room').then(renderRoom).catch(() => {});
+      }
+      throw new Error(roomErrors[result?.error?.code] || 'ثبت سیاست‌نامه پذیرفته نشد.');
+    }
+    actionKeys.delete(cacheKey);
+    policyInputs.forEach((selector) => { const input = $(selector); if (input) input.dataset.dirty = ''; });
+    status.textContent = `نسخهٔ ${formatCount(result.result.policy.version)} سیاست‌نامه ثبت شد و واجدشرطی تصمیم‌ها دوباره سنجیده شد.`;
+    renderRoom(result.room);
+  } catch (error) {
+    status.textContent = error.message || 'ارتباط قطع شد؛ دوباره تلاش کنید.';
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderSegments(segments) {
@@ -296,13 +516,13 @@ function renderPilot(report) {
 }
 
 function viewFromHash() {
-  if (typeof location === 'undefined') return 'overview';
+  if (typeof location === 'undefined') return 'room';
   const key = location.hash.replace('#', '');
-  return Object.hasOwn(VIEWS, key) ? key : 'overview';
+  return Object.hasOwn(VIEWS, key) ? key : 'room';
 }
 
 function showView(view, { silent = false } = {}) {
-  const key = Object.hasOwn(VIEWS, view) ? view : 'overview';
+  const key = Object.hasOwn(VIEWS, view) ? view : 'room';
   document.querySelectorAll('[data-view-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.viewPanel === key));
   document.querySelectorAll('.nav-link').forEach((link) => {
     const active = link.dataset.view === key;
@@ -328,17 +548,11 @@ async function getJson(path) {
 }
 
 async function load() {
-  const [overview, segments, campaigns, report, comparison, growth, intelligence] = await Promise.all([
-    getJson('/api/overview'), getJson('/api/segments'), getJson('/api/campaigns'), getJson('/api/report'),
+  const [room, segments, campaigns, report, comparison, growth, intelligence] = await Promise.all([
+    getJson('/api/room'), getJson('/api/segments'), getJson('/api/campaigns'), getJson('/api/report'),
     getJson('/api/comparison'), getJson('/api/growth'), getJson('/api/intelligence')
   ]);
-  setText('#value', formatIrr(overview.expectedIncrementalValue));
-  setText('#roi', `${overview.expectedRoi}×`);
-  setText('#budget', formatIrr(overview.committedBudget));
-  setText('#remaining', `${formatIrr(overview.remainingBudget)} باقی‌مانده`);
-  setText('#interventions', formatCount(overview.interventionCount));
-  state.decisions = overview.decisions;
-  renderDecisions();
+  renderRoom(room);
   renderSegments(segments.segments);
   renderCampaigns(campaigns.campaigns);
   renderReport(report);
@@ -355,14 +569,15 @@ document.querySelectorAll('.nav-link').forEach((link) => link.addEventListener('
   showView(link.dataset.view);
 }));
 
-document.querySelectorAll('[data-filter]').forEach((button) => button.addEventListener('click', () => {
-  state.filter = button.dataset.filter === 'recommended' ? 'recommended' : 'all';
-  renderDecisions();
-}));
-
 document.querySelectorAll('[data-market]').forEach((button) => button.addEventListener('click', () => {
   if (state.payload) renderMarket(state.payload, button.dataset.market);
 }));
+
+policyInputs.forEach((selector) => $(selector).addEventListener('input', (event) => {
+  event.currentTarget.dataset.dirty = '1';
+}));
+
+$('#policy-form').addEventListener('submit', submitPolicy);
 
 $('#refresh-all').addEventListener('click', async (event) => {
   const button = event.currentTarget;

@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createStore } = require('./store');
+const { roomSnapshot } = require('./room');
 const { buildComparison } = require('./market');
 const { growthSnapshot } = require('./radar');
 const { buildIntelligence, getCustomer } = require('./intelligence');
@@ -94,7 +96,61 @@ test('router switches pages and titles without a browser', () => {
   assert.equal(element('#page-title').textContent, 'مشتریان');
   assert.equal(element('#page-eyebrow').textContent, 'پروفایل، ارزش و پیشنهاد');
   vm.runInContext("showView('unknown-view')", context);
-  assert.equal(element('#page-title').textContent, 'نمای کلی');
+  assert.equal(element('#page-title').textContent, 'میز تصمیم');
+  vm.runInContext("showView('room')", context);
+  assert.equal(element('#page-title').textContent, 'میز تصمیم');
+  assert.equal(element('#page-eyebrow').textContent, 'سیاست‌نامه، تصمیم، تأیید و اجرا');
+});
+
+test('decision room renders steps, queue, policy and activity ledger without a browser', (t) => {
+  const dir = fs.mkdtempSync(path.join(__dirname, '../db/.test-ui-room-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const store = createStore(path.join(dir, 'ui.sqlite'));
+  store.run('migrate'); store.run('seed');
+  const { context, element } = mountApp();
+  context.room = roomSnapshot(store);
+  vm.runInContext('renderRoom(room)', context);
+  assert.equal((element('#room-steps').innerHTML.match(/class="flow-step/g) || []).length, 4);
+  assert.equal((element('#decision-queue').innerHTML.match(/class="queue-card /g) || []).length, 6);
+  assert.ok(element('#decision-queue').innerHTML.includes('تأیید و رزرو بودجه'));
+  assert.ok(element('#decision-queue').innerHTML.includes('تأیید ناممکن'));
+  assert.ok(element('#decision-queue').innerHTML.includes('دلیل و محدودیت‌ها'));
+  assert.equal(element('#policy-budget').value, '850');
+  assert.equal(element('#policy-roi').value, '2');
+  assert.equal(element('#policy-uplift').value, '10');
+  assert.equal(element('#policy-cap').value, '50');
+  assert.equal(element('#policy-version').textContent, 'نسخهٔ ۱');
+  assert.ok(element('#room-committed').textContent.includes('میلیون ریال'));
+  assert.ok(element('#room-eligible').textContent.includes('۴'));
+  assert.ok(element('#room-meter').innerHTML.includes('style="width:0%"'));
+  assert.ok(element('#room-events').innerHTML.includes('هنوز رخدادی ثبت نشده'));
+
+  store.run('decision_act', { decisionId: 'usr_1042', action: 'approve', key: 'ui-approve', actor: 'ui-lead', reason: 'بررسی شد' });
+  store.run('decision_act', { decisionId: 'usr_1042', action: 'execute', key: 'ui-execute', actor: 'ui-lead' });
+  store.run('decision_act', { decisionId: 'usr_2318', action: 'approve', key: 'ui-approve-two', actor: 'ui-lead' });
+  store.run('policy_update', {
+    actor: 'ui-lead', key: 'ui-policy', expectedVersion: 1,
+    policy: { budgetIrr: 400_000_000, minRoi: 2, minUplift: 0.1, maxIncentiveIrr: 50_000_000 }
+  });
+  context.room = roomSnapshot(store);
+  vm.runInContext('renderRoom(room)', context);
+  const queue = element('#decision-queue').innerHTML;
+  assert.ok(queue.includes('رسید شبیه‌سازی: simulation-'));
+  assert.ok(queue.includes('یادداشت تصمیم: بررسی شد'));
+  assert.ok(queue.includes('اجرای شبیه‌سازی'));
+  const events = element('#room-events').innerHTML;
+  assert.ok(events.includes('به‌روزرسانی سیاست‌نامه'));
+  assert.ok(events.includes('اجرای شبیه‌سازی'));
+  assert.ok(events.includes('ui-lead'));
+  assert.equal(element('#policy-version').textContent, 'نسخهٔ ۲');
+  assert.equal(element('#policy-budget').value, '400');
+  assert.ok(element('#room-committed').textContent.includes('۶۰ میلیون ریال'));
+  assert.ok(element('#room-active-value').textContent.includes('۲۹۲ میلیون ریال'));
+  assert.ok(element('#room-meter').innerHTML.includes('style="width:15%"'));
+  assert.ok(queue.includes('data-action="execute"'));
+  const detail = vm.runInContext("policyDetail(JSON.stringify({version:2,budgetIrr:400000000,minRoi:2,minUplift:0.1,maxIncentiveIrr:50000000}))", context);
+  assert.ok(detail.includes('نسخهٔ ۲') && detail.includes('بودجه'));
+  assert.equal(vm.runInContext("policyDetail('raw-detail')", context), 'raw-detail');
 });
 
 test('shell has no duplicate ids, no duplicated rival containers and a self-hosted font', () => {
@@ -106,6 +162,11 @@ test('shell has no duplicate ids, no duplicated rival containers and a self-host
   }
   assert.ok(!html.includes('fonts.googleapis.com'));
   assert.ok(html.includes('rel="preload"') && html.includes('/fonts/Vazirmatn.woff2'));
+  assert.ok(html.includes('data-view-panel="room"'));
+  assert.ok(!html.includes('data-view-panel="overview"'));
+  for (const id of ['room-steps', 'room-meter', 'room-committed', 'decision-queue', 'policy-form', 'room-events', 'room-approver-key']) {
+    assert.ok(ids.includes(id), `${id} should exist in the room shell`);
+  }
 
   const css = fs.readFileSync(path.join(__dirname, '../frontend/styles.css'), 'utf8');
   assert.ok(css.includes('@font-face') && css.includes('/fonts/Vazirmatn.woff2'));
