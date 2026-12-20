@@ -247,6 +247,56 @@ test('policy updates are versioned, idempotent and recalculate eligibility', (t)
   assert.throws(() => store.run('unknown'));
 });
 
+test('policy preview is read-only and its budget plan respects shared funds and holdouts', (t) => {
+  const store = fixture(t);
+  const preview = (policy, expectedVersion = 1) => store.run('policy_preview', { policy, expectedVersion });
+  const draft = policyOf({ budgetIrr: 65_000_000 });
+  const first = preview(draft).body;
+  assert.equal(first.eligibleAfter, 4);
+  assert.deepEqual(first.plan.selected.map(({ id }) => id), ['usr_6942', 'usr_2318']);
+  assert.equal(first.plan.costIrr, 65_000_000);
+  assert.equal(first.plan.netValueIrr, 251_000_000);
+  assert.equal(first.canSave, true);
+  assert.equal(preview(draft, 2).code, 'policy_conflict');
+
+  assert.equal(act(store, 'usr_1042', 'approve', 'preview-approve').status, 200);
+  assert.equal(act(store, 'usr_0774', 'defer', 'preview-defer').status, 200);
+  const before = roomSnapshot(store);
+  const below = preview(policyOf({ budgetIrr: 1 })).body;
+  assert.equal(below.canSave, false);
+  assert.equal(below.remainingIrr, 0);
+  assert.deepEqual(below.plan.selected, []);
+  const plan = preview(draft).body;
+  assert.equal(plan.committedIrr, 35_000_000);
+  assert.deepEqual(plan.plan.selected.map(({ id }) => id), ['usr_2318']);
+  assert.deepEqual(plan.changes.map(({ id, after }) => [id, after]), [['usr_6942', 'budget_exceeded']]);
+  assert.deepEqual(roomSnapshot(store), before);
+  assert.equal(updatePolicy(store, 1, draft, 'preview-save').status, 200);
+  assert.equal(roomSnapshot(store).eligible, plan.eligibleAfter);
+});
+
+test('withdrawing requires an approved decision and releases funds exactly once', (t) => {
+  const store = fixture(t);
+  const id = 'usr_1042';
+  const reason = { reason: 'بازبینی بودجه' };
+  assert.equal(act(store, id, 'withdraw', 'withdraw-pending', reason).status, 409);
+  assert.equal(act(store, id, 'approve', 'withdraw-approve').status, 200);
+  assert.equal(act(store, id, 'withdraw', 'withdraw-no-reason').code, 'withdraw_reason_required');
+  const withdrawal = act(store, id, 'withdraw', 'withdraw-approved', reason);
+  assert.deepEqual(withdrawal.body.result, { decisionId: id, workflowState: 'deferred', reservedCost: 0, releasedCost: 35_000_000 });
+  const reloaded = createStore(store.file);
+  assert.deepEqual(act(reloaded, id, 'withdraw', 'withdraw-approved', reason), withdrawal);
+  assert.equal(act(reloaded, id, 'execute', 'withdraw-execute').status, 409);
+  const snapshot = roomSnapshot(reloaded);
+  assert.equal(snapshot.committed, 0);
+  assert.equal(snapshot.events.filter(({ event }) => event === 'approval_withdrawn').length, 1);
+  assert.equal(snapshot.events[0].detail, reason.reason);
+  assert.equal(act(store, id, 'approve', 'withdraw-reapprove').status, 200);
+  assert.equal(act(store, id, 'execute', 'withdraw-after-reapproval').status, 200);
+  assert.equal(act(store, id, 'withdraw', 'withdraw-after-execute', reason).status, 409);
+  assert.equal(roomSnapshot(store).committed, 35_000_000);
+});
+
 test('room HTTP routes require approver role, idempotency and strict JSON', async (t) => {
   const store = fixture(t);
   const config = readConfig({ MAND_APPROVER_KEY: 'a'.repeat(32), MAND_VIEWER_KEY: 'v'.repeat(32) });
@@ -272,6 +322,20 @@ test('room HTTP routes require approver role, idempotency and strict JSON', asyn
   assert.equal(initial.policy.version, 1);
   assert.equal(initial.decisions.length, 6);
   assert.equal(initial.decisions[0].explanation.confidence, null);
+
+  const preview = (body, type = 'application/json') => fetch(`${base}/api/policy/preview`, {
+    method: 'POST', headers: { 'Content-Type': type }, body: typeof body === 'string' ? body : JSON.stringify(body)
+  });
+  const draft = { expectedVersion: 1, policy: policyOf({ budgetIrr: 65_000_000 }) };
+  const projected = await preview(draft);
+  assert.equal(projected.status, 200);
+  assert.equal((await projected.json()).plan.costIrr, 65_000_000);
+  assert.equal((await preview(draft, 'text/plain')).status, 415);
+  assert.equal((await preview('{broken')).status, 400);
+  assert.equal((await preview('x'.repeat(3000))).status, 413);
+  assert.equal((await preview({ expectedVersion: 1, policy: {} })).status, 400);
+  assert.equal((await preview({ ...draft, expectedVersion: 2 })).status, 409);
+  assert.equal((await action('usr_1042', 'http-withdraw', { action: 'withdraw', reason: 'test' }, config.viewerKey)).status, 403);
 
   assert.equal((await action('usr_1042', 'http-key-1', { action: 'approve' }, '')).status, 401);
   assert.equal((await action('usr_1042', 'http-key-1', { action: 'approve' }, config.viewerKey)).status, 403);

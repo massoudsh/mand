@@ -13,10 +13,10 @@ def execute(db, action, args):
         db.executescript(Path(__file__).with_name('pilot.sql').read_text())
         db.executescript(Path(__file__).with_name('room.sql').read_text())
         return {'version': 1}
-    db.execute('BEGIN IMMEDIATE')
+    db.execute('BEGIN' if action == 'policy_preview' else 'BEGIN IMMEDIATE')
     if action.startswith('pilot_'):
         return execute_pilot(db, action, args)
-    if action in ('room_snapshot', 'decision_act', 'policy_update'):
+    if action in ('room_snapshot', 'decision_act', 'policy_update', 'policy_preview'):
         return execute_room(db, action, args)
     if action == 'seed':
         root = Path(__file__).parent

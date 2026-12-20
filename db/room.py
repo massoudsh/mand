@@ -11,16 +11,18 @@ DEFAULT_POLICY = {
     'holdoutProtection': True,
 }
 POLICY_KEYS = ('budgetIrr', 'minRoi', 'minUplift', 'maxIncentiveIrr')
-ACTIONS = ('approve', 'reject', 'defer', 'execute')
+ACTIONS = ('approve', 'reject', 'defer', 'execute', 'withdraw')
 
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
 
-def ensure_policy(db):
+def ensure_policy(db, read_only=False):
     row = db.execute('SELECT data, version, updated_at, updated_by FROM policy WHERE id=1').fetchone()
     if not row:
+        if read_only:
+            return {**DEFAULT_POLICY, 'version': 1}
         db.execute('INSERT INTO policy VALUES (1, ?, 1, ?, ?)',
                    (json.dumps(DEFAULT_POLICY), now_iso(), 'system'))
         row = db.execute('SELECT data, version, updated_at, updated_by FROM policy WHERE id=1').fetchone()
@@ -92,6 +94,37 @@ def snapshot(db):
             'committed': committed, 'remaining': max(0, policy['budgetIrr'] - committed), 'events': events}
 
 
+def preview_policy(db, args):
+    current = ensure_policy(db, read_only=True)
+    if args['expectedVersion'] != current['version']:
+        return {'status': 409, 'code': 'policy_conflict'}
+    proposed = args['policy']
+    committed = committed_cost(db)
+    remaining = max(0, proposed['budgetIrr'] - committed)
+    rows, candidates = [], []
+    for row in db.execute('''SELECT d.data FROM decisions d LEFT JOIN decision_actions a
+        ON a.decision_id=d.id WHERE a.state IS NULL OR a.state IN ('pending','deferred') ORDER BY d.id'''):
+        item = json.loads(row['data'])
+        before, after = (eligibility(item, policy, committed) for policy in (current, proposed))
+        label = {'id': item['id'], 'name': item['name']}
+        rows.append({**label, 'before': before, 'after': after})
+        cost, value = item['incentive'], item['expectedValue']
+        if after is None and value > cost:
+            candidates.append({**label, 'costIrr': cost, 'netValueIrr': value - cost})
+    selected, spent = [], 0
+    for item in sorted(candidates, key=lambda x: (-x['netValueIrr'], x['costIrr'], x['id'])):
+        if spent + item['costIrr'] <= remaining:
+            selected.append(item)
+            spent += item['costIrr']
+    return {'status': 200, 'body': {'version': current['version'], 'committedIrr': committed,
+        'remainingIrr': remaining, 'canSave': proposed['budgetIrr'] >= committed,
+        'eligibleBefore': sum(row['before'] is None for row in rows),
+        'eligibleAfter': sum(row['after'] is None for row in rows),
+        'changes': [row for row in rows if row['before'] != row['after']],
+        'plan': {'selected': selected, 'costIrr': spent,
+                 'netValueIrr': sum(item['netValueIrr'] for item in selected)}}}
+
+
 def act(db, args):
     policy = ensure_policy(db)
     decision_id, action, actor, key = args['decisionId'], args['action'], args['actor'], args['key']
@@ -145,6 +178,16 @@ def act(db, args):
                    (decision_id, 'deferred', reason, actor, timestamp))
         record_event(db, decision_id, actor, 'deferred', reason or '', timestamp)
         result = {'decisionId': decision_id, 'workflowState': 'deferred', 'reservedCost': 0}
+    elif action == 'withdraw':
+        if not reason:
+            return {'status': 400, 'code': 'withdraw_reason_required'}
+        if state != 'approved':
+            return {'status': 409, 'code': 'decision_not_approved'}
+        db.execute("UPDATE decision_actions SET state='deferred', reason=?, actor=?, updated_at=?, reserved_cost=0 WHERE decision_id=?",
+                   (reason, actor, timestamp, decision_id))
+        record_event(db, decision_id, actor, 'approval_withdrawn', reason, timestamp)
+        result = {'decisionId': decision_id, 'workflowState': 'deferred',
+                  'reservedCost': 0, 'releasedCost': current['reserved_cost']}
     else:  # execute
         if state in ('pending', 'deferred'):
             return {'status': 409, 'code': 'decision_not_approved'}
@@ -188,7 +231,8 @@ def update_policy(db, args):
 
 
 def execute(db, action, args):
-    ensure_policy(db)
+    if action == 'policy_preview':
+        return preview_policy(db, args)
     if action == 'room_snapshot':
         return snapshot(db)
     if action == 'decision_act':

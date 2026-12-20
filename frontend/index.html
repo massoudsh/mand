@@ -116,16 +116,21 @@
                 </header>
                 <form id="policy-form" novalidate>
                   <div class="policy-grid">
-                    <label class="field" for="policy-budget"><span>سقف بودجه (میلیون ریال)</span><input id="policy-budget" type="number" min="0" step="1" inputmode="numeric" required></label>
+                    <label class="field" for="policy-budget"><span>سقف بودجه (میلیون ریال)</span><input id="policy-budget" type="number" min="0" step="0.000001" inputmode="decimal" required></label>
                     <label class="field" for="policy-roi"><span>حداقل بازده (×)</span><input id="policy-roi" type="number" min="0" max="100" step="0.1" inputmode="decimal" required></label>
                     <label class="field" for="policy-uplift"><span>حداقل اثر افزایشی (٪)</span><input id="policy-uplift" type="number" min="0" max="100" step="1" inputmode="decimal" required></label>
-                    <label class="field" for="policy-cap"><span>سقف هر مشوق (میلیون ریال)</span><input id="policy-cap" type="number" min="0" step="1" inputmode="numeric" required></label>
+                    <label class="field" for="policy-cap"><span>سقف هر مشوق (میلیون ریال)</span><input id="policy-cap" type="number" min="0" step="0.000001" inputmode="decimal" required></label>
                   </div>
                   <p class="policy-lock"><span class="status-dot"></span>حفاظت از گروه کنترل همیشه روشن است و قابل حذف نیست.</p>
                   <p id="policy-meta" class="hint"></p>
-                  <button class="btn btn--secondary btn--block" id="policy-submit" type="submit">ثبت نسخهٔ جدید سیاست</button>
+                  <div class="queue-actions">
+                    <button class="btn btn--secondary" id="policy-preview" type="button" aria-controls="policy-preview-result">پیش‌نمایش اثر</button>
+                    <button class="btn btn--primary" id="policy-submit" type="submit">ثبت نسخهٔ جدید سیاست</button>
+                  </div>
                 </form>
                 <p id="policy-status" class="status-line" role="status" aria-live="polite"></p>
+                <p id="policy-preview-status" class="status-line" role="status"></p>
+                <div id="policy-preview-result" class="policy-preview-result"></div>
               </section>
 
               <section class="panel activity-panel">

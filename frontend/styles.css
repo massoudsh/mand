@@ -1148,3 +1148,11 @@ tbody tr:hover { background: var(--surface-2); }
     scroll-behavior: auto !important;
   }
 }
+.policy-preview-result:not(:empty) {
+  margin-block-start: .75rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid currentColor;
+  font-size: .875rem;
+}
+
+.policy-preview-result li + li { margin-block-start: .35rem; }

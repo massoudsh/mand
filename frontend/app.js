@@ -23,9 +23,10 @@ const stateLabels = { draft: 'پیش‌نویس', queued: 'در صف', sending: 
 const workflowLabels = { pending: 'در انتظار تصمیم', deferred: 'به تعویق افتاده', approved: 'تأییدشده · بودجه رزرو شد', executed: 'اجرا شد (شبیه‌سازی)', rejected: 'ردشده' };
 const workflowTone = { pending: '', deferred: 'pill--warn', approved: 'pill--info', executed: 'pill--ok', rejected: 'pill--bad' };
 const workflowOrder = { pending: 0, deferred: 1, approved: 2, executed: 3, rejected: 4 };
-const actionVerbs = { approve: 'تأیید و رزرو بودجه', defer: 'تعویق', reject: 'رد', execute: 'اجرای شبیه‌سازی' };
-const eventLabels = { approved: 'تأیید تصمیم', rejected: 'رد تصمیم', deferred: 'تعویق تصمیم', executed: 'اجرای شبیه‌سازی', policy_updated: 'به‌روزرسانی سیاست‌نامه' };
+const actionVerbs = { approve: 'تأیید و رزرو بودجه', defer: 'تعویق', reject: 'رد', execute: 'اجرای شبیه‌سازی', withdraw: 'لغو تأیید' };
+const eventLabels = { approved: 'تأیید تصمیم', rejected: 'رد تصمیم', deferred: 'تعویق تصمیم', executed: 'اجرای شبیه‌سازی', policy_updated: 'به‌روزرسانی سیاست‌نامه', approval_withdrawn: 'لغو تأیید و آزادسازی بودجه' };
 const policyInputs = ['#policy-budget', '#policy-roi', '#policy-uplift', '#policy-cap'];
+let previewRevision = 0;
 const roomErrors = {
   decision_already_approved: 'این تصمیم قبلاً تأیید شده است.',
   decision_already_executed: 'این تصمیم قبلاً اجرا شده است.',
@@ -34,6 +35,7 @@ const roomErrors = {
   decision_not_approved: 'ابتدا تصمیم را تأیید و بودجه را رزرو کنید.',
   decision_already_rejected: 'این تصمیم قبلاً رد شده است.',
   decision_not_found: 'این تصمیم پیدا نشد.',
+  withdraw_reason_required: 'برای لغو تأیید، دلیل را وارد کنید.',
   not_recommended: 'سیاست‌نامه این مورد را برای مداخله پیشنهاد نمی‌کند.',
   below_min_uplift: 'اثر افزایشی از حداقل سیاست کمتر است.',
   below_min_roi: 'بازده مورد انتظار از حداقل سیاست کمتر است.',
@@ -95,6 +97,7 @@ function renderQueue(room) {
     if (workflow.canApprove) actions.push(`<button class="btn btn--primary btn--sm queue-action" type="button" data-action="approve" data-id="${escape(item.id)}">تأیید و رزرو بودجه</button>`);
     else if (open && blocked) actions.push(`<button class="btn btn--primary btn--sm" type="button" disabled title="${escape(workflow.blockedMessage)}">تأیید ناممکن</button>`);
     if (workflow.canExecute) actions.push(`<button class="btn btn--primary btn--sm queue-action" type="button" data-action="execute" data-id="${escape(item.id)}">اجرای شبیه‌سازی</button>`);
+    if (workflow.canWithdraw) actions.push(`<button class="btn btn--secondary btn--sm queue-action" type="button" data-action="withdraw" data-id="${escape(item.id)}">لغو تأیید</button>`);
     if (workflow.canDefer) actions.push(`<button class="btn btn--secondary btn--sm queue-action" type="button" data-action="defer" data-id="${escape(item.id)}">تعویق</button>`);
     if (workflow.canReject) actions.push(`<button class="btn btn--danger btn--sm queue-action" type="button" data-action="reject" data-id="${escape(item.id)}">رد</button>`);
     const editable = open || workflow.state === 'approved';
@@ -119,7 +122,7 @@ function renderQueue(room) {
       ${workflow.receipt ? `<p class="queue-receipt" dir="ltr">رسید شبیه‌سازی: ${escape(workflow.receipt)}</p>` : ''}
       ${workflow.reason ? `<p class="queue-reason-note">یادداشت تصمیم: ${escape(workflow.reason)}</p>` : ''}
       ${renderExplanation(item.explanation)}
-      ${editable ? `<label class="queue-note"><span>دلیل تصمیم (اختیاری)</span><input class="queue-reason" data-reason-for="${escape(item.id)}" type="text" maxlength="280" placeholder="مثلاً: اولویت کمپین بازگشت وجه"></label>` : ''}
+      ${editable ? `<label class="queue-note"><span>${workflow.canWithdraw ? 'دلیل تصمیم (برای لغو تأیید الزامی)' : 'دلیل تصمیم (اختیاری)'}</span><input class="queue-reason" data-reason-for="${escape(item.id)}" type="text" maxlength="280" placeholder="مثلاً: اولویت کمپین بازگشت وجه"></label>` : ''}
       <footer class="queue-actions">${actions.join('') || '<span class="hint">گردش‌کار این تصمیم بسته شده است.</span>'}</footer>
     </article>`;
   }).join(''));
@@ -140,6 +143,7 @@ function renderEvents(room) {
 }
 
 function renderRoom(room) {
+  clearPolicyPreview();
   state.room = room;
   const { policy, counts } = room;
   setText('#room-committed', formatIrr(room.committed));
@@ -155,10 +159,10 @@ function renderRoom(room) {
   const width = Math.min(100, Math.max(0, Math.round(room.utilization * 100)));
   setHtml('#room-meter', `<span style="width:${width}%"></span>`);
   const values = {
-    '#policy-budget': Math.round(policy.budgetIrr / 1000000),
+    '#policy-budget': policy.budgetIrr / 1000000,
     '#policy-roi': policy.minRoi,
     '#policy-uplift': Number((policy.minUplift * 100).toFixed(1)),
-    '#policy-cap': Math.round(policy.maxIncentiveIrr / 1000000)
+    '#policy-cap': policy.maxIncentiveIrr / 1000000
   };
   for (const [selector, value] of Object.entries(values)) {
     const input = $(selector);
@@ -184,6 +188,12 @@ async function submitDecision(button) {
   if ((action === 'approve' || action === 'execute') && !window.confirm(`${verb}: فقط شبیه‌سازی است و پیامی ارسال نمی‌شود. ادامه می‌دهید؟`)) return;
   const reasonInput = document.querySelector(`.queue-reason[data-reason-for="${id}"]`);
   const reason = reasonInput ? reasonInput.value.trim() : '';
+  if (action === 'withdraw' && !reason) {
+    status.textContent = roomErrors.withdraw_reason_required;
+    reasonInput?.focus();
+    return;
+  }
+  if (action === 'withdraw' && !window.confirm('رزرو آزاد می‌شود و تصمیم به وضعیت تعویق برمی‌گردد. ادامه می‌دهید؟')) return;
   const cacheKey = `${id}:${action}:${reason}`;
   if (!actionKeys.has(cacheKey)) actionKeys.set(cacheKey, crypto.randomUUID());
   const idempotency = actionKeys.get(cacheKey);
@@ -203,10 +213,77 @@ async function submitDecision(button) {
       throw new Error(roomErrors[result?.error?.code] || 'درخواست پذیرفته نشد؛ دوباره تلاش کنید.');
     }
     actionKeys.delete(cacheKey);
-    status.textContent = `${verb} ثبت شد: ${workflowLabels[result.result.workflowState] || result.result.workflowState}`;
+    status.textContent = action === 'withdraw' ? `تأیید لغو شد؛ ${formatIrr(result.result.releasedCost)} آزاد شد.`
+      : `${verb} ثبت شد: ${workflowLabels[result.result.workflowState] || result.result.workflowState}`;
     renderRoom(result.room);
   } catch (error) {
     status.textContent = error.message || 'ارتباط قطع شد؛ با همان درخواست دوباره تلاش کنید.';
+    button.disabled = false;
+  }
+}
+
+function readPolicyForm(status) {
+  const raw = policyInputs.map((selector) => $(selector).value.trim());
+  const [budgetRaw, roiRaw, upliftRaw, capRaw] = raw;
+  const budgetIrr = Math.round(Number(budgetRaw) * 1000000);
+  const minRoi = Number(roiRaw);
+  const minUplift = Number((Number(upliftRaw) / 100).toFixed(3));
+  const maxIncentiveIrr = Math.round(Number(capRaw) * 1000000);
+  const invalid = raw.some((value) => !value) || !Number.isFinite(budgetIrr) || budgetIrr < 0
+    || !Number.isFinite(minRoi) || minRoi < 0 || minRoi > 100
+    || !Number.isFinite(minUplift) || minUplift < 0 || minUplift > 1
+    || budgetIrr > 1e12 || !Number.isFinite(maxIncentiveIrr) || maxIncentiveIrr < 0 || maxIncentiveIrr > 1e12;
+  if (invalid) {
+    status.textContent = 'بودجه و سقف مشوق باید نامنفی و حداکثر یک تریلیون ریال باشند؛ بازده و درصد اثر افزایشی باید بین ۰ تا ۱۰۰ باشند.';
+    return null;
+  }
+  return { budgetIrr, minRoi, minUplift, maxIncentiveIrr };
+}
+
+function clearPolicyPreview() {
+  previewRevision += 1;
+  setHtml('#policy-preview-result', '');
+  setText('#policy-preview-status', '');
+}
+
+function renderPolicyPreview(data) {
+  const reason = (code) => code ? roomErrors[code] || code : 'واجدشرط';
+  setHtml('#policy-preview-result', `
+    <p>تصمیم‌های واجدشرط به‌صورت جداگانه: ${formatCount(data.eligibleBefore)} در سیاست فعلی؛ ${formatCount(data.eligibleAfter)} در پیش‌نویس.</p>
+    <p>بودجهٔ رزروشده: ${formatIrr(data.committedIrr)} · باقی‌مانده در پیش‌نویس: ${formatIrr(data.remainingIrr)}</p>
+    ${data.canSave ? '' : '<p class="queue-blocked">این پیش‌نویس قابل ثبت نیست؛ سقف آن کمتر از بودجهٔ رزروشده است.</p>'}
+    ${data.changes.length ? `<ul>${data.changes.map((item) => `<li><strong>${escape(item.name)}</strong>: ${escape(reason(item.before))} ← ${escape(reason(item.after))}</li>`).join('')}</ul>` : '<p>وضعیت واجدشرط بودن و دلیل مسدودی تغییری نکرده است.</p>'}
+    <h3>چیدمان پیشنهادی بودجه</h3>
+    ${data.plan.selected.length ? `<ol>${data.plan.selected.map((item) => `<li>${escape(item.name)} · هزینه ${formatIrr(item.costIrr)} · ارزش خالص ${formatIrr(item.netValueIrr)}</li>`).join('')}</ol>
+    <p>جمع هزینه: ${formatIrr(data.plan.costIrr)} · جمع ارزش خالص مدل‌شده: ${formatIrr(data.plan.netValueIrr)}</p>` : '<p>گزینه‌ای با ارزش خالص مثبت در بودجهٔ باقی‌مانده جا نمی‌شود.</p>'}
+    <small>دادهٔ مصنوعی؛ اولویت با ارزش خالص بیشتر است. نتیجه تضمین بهینگی نیست و هیچ مبلغی رزرو نشده است.</small>`);
+}
+
+async function previewPolicy() {
+  const room = state.room;
+  if (!room) return;
+  clearPolicyPreview();
+  const status = $('#policy-preview-status');
+  const policy = readPolicyForm(status);
+  if (!policy) return;
+  const revision = previewRevision;
+  const button = $('#policy-preview');
+  button.disabled = true;
+  status.textContent = 'در حال محاسبهٔ پیش‌نمایش…';
+  try {
+    const response = await fetch('/api/policy/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedVersion: room.policy.version, policy })
+    });
+    const data = await response.json();
+    if (revision !== previewRevision) return;
+    if (!response.ok) throw new Error(response.status === 409
+      ? 'نسخهٔ سیاست تغییر کرده؛ صفحه را تازه‌سازی و دوباره پیش‌نمایش بگیرید.' : 'پیش‌نمایش محاسبه نشد.');
+    renderPolicyPreview(data);
+    status.textContent = 'پیش‌نمایش آماده است؛ سیاست‌نامه تغییر نکرده است.';
+  } catch (error) {
+    if (revision === previewRevision) status.textContent = error.message;
+  } finally {
     button.disabled = false;
   }
 }
@@ -224,21 +301,8 @@ async function submitPolicy(event) {
     keyInput.focus();
     return;
   }
-  const raw = policyInputs.map((selector) => $(selector).value.trim());
-  const [budgetRaw, roiRaw, upliftRaw, capRaw] = raw;
-  const budgetIrr = Math.round(Number(budgetRaw) * 1000000);
-  const minRoi = Number(roiRaw);
-  const minUplift = Number((Number(upliftRaw) / 100).toFixed(3));
-  const maxIncentiveIrr = Math.round(Number(capRaw) * 1000000);
-  const invalid = raw.some((value) => !value) || !Number.isFinite(budgetIrr) || budgetIrr < 0
-    || !Number.isFinite(minRoi) || minRoi < 0 || minRoi > 100
-    || !Number.isFinite(minUplift) || minUplift < 0 || minUplift > 1
-    || !Number.isFinite(maxIncentiveIrr) || maxIncentiveIrr < 0;
-  if (invalid) {
-    status.textContent = 'مقادیر سیاست را درست وارد کنید: بودجه و سقف مشوق نامنفی، بازده بین ۰ تا ۱۰۰ و اثر افزایشی بین ۰ تا ۱۰۰٪.';
-    return;
-  }
-  const policy = { budgetIrr, minRoi, minUplift, maxIncentiveIrr };
+  const policy = readPolicyForm(status);
+  if (!policy) return;
   const cacheKey = `policy:${room.policy.version}:${JSON.stringify(policy)}`;
   if (!actionKeys.has(cacheKey)) actionKeys.set(cacheKey, crypto.randomUUID());
   button.disabled = true;
@@ -575,9 +639,11 @@ document.querySelectorAll('[data-market]').forEach((button) => button.addEventLi
 
 policyInputs.forEach((selector) => $(selector).addEventListener('input', (event) => {
   event.currentTarget.dataset.dirty = '1';
+  clearPolicyPreview();
 }));
 
 $('#policy-form').addEventListener('submit', submitPolicy);
+$('#policy-preview').addEventListener('click', previewPolicy);
 
 $('#refresh-all').addEventListener('click', async (event) => {
   const button = event.currentTarget;

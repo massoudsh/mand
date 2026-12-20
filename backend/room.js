@@ -1,6 +1,6 @@
 const { decisionExplanation } = require('./explanation');
 
-const ACTIONS = new Set(['approve', 'reject', 'defer', 'execute']);
+const ACTIONS = new Set(['approve', 'reject', 'defer', 'execute', 'withdraw']);
 const POLICY_KEYS = ['budgetIrr', 'minRoi', 'minUplift', 'maxIncentiveIrr'];
 const MAX_MONEY = 1_000_000_000_000;
 const MAX_REASON = 280;
@@ -98,6 +98,7 @@ function buildRoom(raw = {}) {
         reservedCost: action?.reservedCost || 0,
         receipt: action?.receipt || null,
         ...capabilities,
+        canWithdraw: state === 'approved',
         canApprove: capabilities.canApprove && !blocked,
         blockedReason,
         blockedMessage: blockedReason ? BLOCKED_MESSAGES[blockedReason] || blockedReason : null

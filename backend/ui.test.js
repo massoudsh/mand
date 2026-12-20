@@ -148,9 +148,24 @@ test('decision room renders steps, queue, policy and activity ledger without a b
   assert.ok(element('#room-active-value').textContent.includes('۲۹۲ میلیون ریال'));
   assert.ok(element('#room-meter').innerHTML.includes('style="width:15%"'));
   assert.ok(queue.includes('data-action="execute"'));
+  assert.ok(queue.includes('data-action="withdraw"'));
   const detail = vm.runInContext("policyDetail(JSON.stringify({version:2,budgetIrr:400000000,minRoi:2,minUplift:0.1,maxIncentiveIrr:50000000}))", context);
   assert.ok(detail.includes('نسخهٔ ۲') && detail.includes('بودجه'));
   assert.equal(vm.runInContext("policyDetail('raw-detail')", context), 'raw-detail');
+});
+
+test('policy preview renders budget, escaped reasons and a warning without saving', () => {
+  const { context, element } = mountApp();
+  context.preview = { eligibleBefore: 4, eligibleAfter: 0, committedIrr: 35_000_000, remainingIrr: 0, canSave: false,
+    changes: [{ name: '<img>', before: null, after: 'budget_exceeded' }],
+    plan: { selected: [], costIrr: 0, netValueIrr: 0 } };
+  vm.runInContext('renderPolicyPreview(preview)', context);
+  const content = element('#policy-preview-result').innerHTML;
+  assert.ok(content.includes('&lt;img&gt;'));
+  assert.ok(content.includes('قابل ثبت نیست'));
+  assert.ok(content.includes('هیچ مبلغی رزرو نشده است'));
+  vm.runInContext('clearPolicyPreview()', context);
+  assert.equal(element('#policy-preview-result').innerHTML, '');
 });
 
 test('shell has no duplicate ids, no duplicated rival containers and a self-hosted font', () => {

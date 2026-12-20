@@ -112,6 +112,18 @@ function createServer({ config = readConfig(), store = createStore(config.dbPath
         if (result.code) return failure(response, result.status, result.code);
         return sendJson(response, result.status, { ...result.body, room: roomSnapshot(store) });
       }
+      if (request.method === 'POST' && url.pathname === '/api/policy/preview') {
+        if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+          return failure(response, 415, 'json_required');
+        }
+        let body;
+        try { body = await readJson(request); }
+        catch (status) { return failure(response, status, status === 413 ? 'body_too_large' : 'invalid_json'); }
+        const input = parsePolicy(body);
+        if (!input) return failure(response, 400, 'invalid_policy');
+        const result = store.run('policy_preview', input);
+        return result.code ? failure(response, result.status, result.code) : sendJson(response, result.status, result.body);
+      }
       const match = url.pathname.match(/^\/api\/campaigns\/([a-zA-Z0-9_-]+)\/activate$/);
       if (request.method !== 'POST' || !match) return failure(response, 405, 'method_not_allowed');
       const identity = authorize(request.headers.authorization, config);
