@@ -6,6 +6,19 @@ const formatCount = (value) => number.format(value);
 const decimal = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 }).format(value);
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
+// Room timestamps are UTC ISO strings; synthetic timeline entries are already local wall-clock.
+const dateTimeTehran = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+const dateTimeLocal = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+function formatDateTime(value) {
+  const text = String(value ?? '');
+  if (!text) return '';
+  const local = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text);
+  const date = new Date(local ? `${text}:00Z` : text);
+  if (Number.isNaN(date.getTime())) return text.slice(0, 16).replace('T', ' ');
+  return (local ? dateTimeLocal : dateTimeTehran).format(date);
+}
+const timelineLabels = { order: 'خرید', campaign: 'کمپین', loyalty: 'باشگاه مشتریان', support: 'پشتیبانی', consent: 'رضایت' };
+
 const VIEWS = {
   room: { title: 'میز تصمیم', eyebrow: 'سیاست‌نامه، تصمیم، تأیید و اجرا' },
   customers: { title: 'مشتریان', eyebrow: 'پروفایل، ارزش و پیشنهاد' },
@@ -54,6 +67,10 @@ const scanStatus = { integrated: 'این نسخه', existing: 'از قبل مو�
 const $ = (selector) => document.querySelector(selector);
 const setHtml = (selector, html) => { $(selector).innerHTML = html; };
 const setText = (selector, text) => { $(selector).textContent = text; };
+function showStatus(node, text, tone = '') {
+  node.textContent = text;
+  node.dataset.tone = tone;
+}
 
 function renderExplanation(value) {
   if (!value) return '';
@@ -101,7 +118,7 @@ function renderQueue(room) {
     if (workflow.canDefer) actions.push(`<button class="btn btn--secondary btn--sm queue-action" type="button" data-action="defer" data-id="${escape(item.id)}">تعویق</button>`);
     if (workflow.canReject) actions.push(`<button class="btn btn--danger btn--sm queue-action" type="button" data-action="reject" data-id="${escape(item.id)}">رد</button>`);
     const editable = open || workflow.state === 'approved';
-    const initials = String(item.id || '').split('_').pop().slice(0, 2);
+    const initials = Array.from(String(item.name || ''))[0] || String(item.id || '').split('_').pop().slice(0, 2);
     return `
     <article class="queue-card state-${escape(workflow.state)}" data-decision="${escape(item.id)}">
       <header class="queue-card-head">
@@ -117,7 +134,7 @@ function renderQueue(room) {
         <div><small>بازده مورد انتظار</small><strong>${item.roi === null || item.roi === undefined ? '—' : `${decimal(item.roi)}×`}</strong></div>
         <div><small>پیشنهاد</small><strong>${item.status === 'recommended' ? `${escape(item.channel)} · ${formatIrr(item.incentive)}` : 'بدون مداخله'}</strong></div>
       </div>
-      <p class="queue-timing">زمان پیشنهادی: ${escape(item.timing)}${workflow.updatedAt ? ` · آخرین تغییر: ${escape(String(workflow.updatedAt).slice(0, 16).replace('T', ' '))}` : ''}</p>
+      <p class="queue-timing">زمان پیشنهادی: ${escape(item.timing)}${workflow.updatedAt ? ` · آخرین تغییر: ${escape(formatDateTime(workflow.updatedAt))}` : ''}</p>
       ${open && blocked ? `<p class="queue-blocked">مسدودشده با سیاست‌نامه: ${escape(workflow.blockedMessage)}</p>` : ''}
       ${workflow.receipt ? `<p class="queue-receipt" dir="ltr">رسید شبیه‌سازی: ${escape(workflow.receipt)}</p>` : ''}
       ${workflow.reason ? `<p class="queue-reason-note">یادداشت تصمیم: ${escape(workflow.reason)}</p>` : ''}
@@ -136,7 +153,7 @@ function renderEvents(room) {
       <span class="activity-dot" aria-hidden="true"></span>
       <div>
         <strong>${escape(eventLabels[event.event] || event.event)}${event.decisionId === 'policy' ? '' : ` · ${escape(names.get(event.decisionId) || event.decisionId)}`}</strong>
-        <small>${escape(event.actor || 'سامانه')} · ${escape(String(event.timestamp || '').slice(0, 16).replace('T', ' '))}</small>
+        <small>${escape(event.actor || 'سامانه')} · ${escape(formatDateTime(event.timestamp))}</small>
         ${event.detail ? `<p>${escape(event.decisionId === 'policy' ? policyDetail(event.detail) : event.detail)}</p>` : ''}
       </div>
     </li>`).join('') : '<li class="activity-empty hint">هنوز رخدادی ثبت نشده است؛ اولین تصمیم را بگیرید.</li>');
@@ -155,7 +172,7 @@ function renderRoom(room) {
   setText('#room-policy-roi', `${decimal(policy.minRoi)}×`);
   setText('#room-policy-version', `حداقل اثر ${formatScore(policy.minUplift)} · سقف مشوق ${formatIrr(policy.maxIncentiveIrr)}`);
   setText('#policy-version', `نسخهٔ ${formatCount(policy.version)}`);
-  setText('#policy-meta', policy.updatedAt ? `آخرین تغییر توسط ${policy.updatedBy || 'سامانه'} · ${String(policy.updatedAt).slice(0, 16).replace('T', ' ')}` : 'مقادیر پیش‌فرض دمو');
+  setText('#policy-meta', policy.updatedAt ? `آخرین تغییر توسط ${policy.updatedBy || 'سامانه'} · ${formatDateTime(policy.updatedAt)}` : 'مقادیر پیش‌فرض دمو');
   const width = Math.min(100, Math.max(0, Math.round(room.utilization * 100)));
   setHtml('#room-meter', `<span style="width:${width}%"></span>`);
   const values = {
@@ -174,11 +191,11 @@ function renderRoom(room) {
 }
 
 async function submitDecision(button) {
-  const keyInput = $('#room-approver-key');
+  const keyInput = $('#approver-key');
   const status = $('#room-status');
-  const key = keyInput.value;
+  const key = keyInput.value.trim();
   if (!key) {
-    status.textContent = 'کلید مسئول تأیید لازم است.';
+    showStatus(status, 'کلید مسئول تأیید لازم است؛ آن را در نوار بالا وارد کنید.', 'error');
     keyInput.focus();
     return;
   }
@@ -189,7 +206,7 @@ async function submitDecision(button) {
   const reasonInput = document.querySelector(`.queue-reason[data-reason-for="${id}"]`);
   const reason = reasonInput ? reasonInput.value.trim() : '';
   if (action === 'withdraw' && !reason) {
-    status.textContent = roomErrors.withdraw_reason_required;
+    showStatus(status, roomErrors.withdraw_reason_required, 'error');
     reasonInput?.focus();
     return;
   }
@@ -198,7 +215,7 @@ async function submitDecision(button) {
   if (!actionKeys.has(cacheKey)) actionKeys.set(cacheKey, crypto.randomUUID());
   const idempotency = actionKeys.get(cacheKey);
   button.disabled = true;
-  status.textContent = 'در حال ثبت…';
+  showStatus(status, 'در حال ثبت…');
   try {
     const response = await fetch(`/api/decisions/${encodeURIComponent(id)}/actions`, {
       method: 'POST',
@@ -207,17 +224,17 @@ async function submitDecision(button) {
     });
     const result = await response.json();
     if (!response.ok) {
-      if (response.status === 401) { keyInput.value = ''; throw new Error('کلید معتبر نیست.'); }
+      if (response.status === 401) { keyInput.value = ''; throw new Error('کلید معتبر نیست؛ آن را در نوار بالا دوباره وارد کنید.'); }
       if (response.status === 403) throw new Error('نقش مسئول تأیید لازم است.');
       if (response.status === 409 || response.status === 422) getJson('/api/room').then(renderRoom).catch(() => {});
       throw new Error(roomErrors[result?.error?.code] || 'درخواست پذیرفته نشد؛ دوباره تلاش کنید.');
     }
     actionKeys.delete(cacheKey);
-    status.textContent = action === 'withdraw' ? `تأیید لغو شد؛ ${formatIrr(result.result.releasedCost)} آزاد شد.`
-      : `${verb} ثبت شد: ${workflowLabels[result.result.workflowState] || result.result.workflowState}`;
+    showStatus(status, action === 'withdraw' ? `تأیید لغو شد؛ ${formatIrr(result.result.releasedCost)} آزاد شد.`
+      : `${verb} ثبت شد: ${workflowLabels[result.result.workflowState] || result.result.workflowState}`);
     renderRoom(result.room);
   } catch (error) {
-    status.textContent = error.message || 'ارتباط قطع شد؛ با همان درخواست دوباره تلاش کنید.';
+    showStatus(status, error.message || 'ارتباط قطع شد؛ با همان درخواست دوباره تلاش کنید.', 'error');
     button.disabled = false;
   }
 }
@@ -234,7 +251,7 @@ function readPolicyForm(status) {
     || !Number.isFinite(minUplift) || minUplift < 0 || minUplift > 1
     || budgetIrr > 1e12 || !Number.isFinite(maxIncentiveIrr) || maxIncentiveIrr < 0 || maxIncentiveIrr > 1e12;
   if (invalid) {
-    status.textContent = 'بودجه و سقف مشوق باید نامنفی و حداکثر یک تریلیون ریال باشند؛ بازده و درصد اثر افزایشی باید بین ۰ تا ۱۰۰ باشند.';
+    showStatus(status, 'بودجه و سقف مشوق باید نامنفی و حداکثر یک تریلیون ریال باشند؛ بازده و درصد اثر افزایشی باید بین ۰ تا ۱۰۰ باشند.', 'error');
     return null;
   }
   return { budgetIrr, minRoi, minUplift, maxIncentiveIrr };
@@ -243,7 +260,7 @@ function readPolicyForm(status) {
 function clearPolicyPreview() {
   previewRevision += 1;
   setHtml('#policy-preview-result', '');
-  setText('#policy-preview-status', '');
+  showStatus($('#policy-preview-status'), '');
 }
 
 function renderPolicyPreview(data) {
@@ -269,7 +286,7 @@ async function previewPolicy() {
   const revision = previewRevision;
   const button = $('#policy-preview');
   button.disabled = true;
-  status.textContent = 'در حال محاسبهٔ پیش‌نمایش…';
+  showStatus(status, 'در حال محاسبهٔ پیش‌نمایش…');
   try {
     const response = await fetch('/api/policy/preview', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -280,9 +297,9 @@ async function previewPolicy() {
     if (!response.ok) throw new Error(response.status === 409
       ? 'نسخهٔ سیاست تغییر کرده؛ صفحه را تازه‌سازی و دوباره پیش‌نمایش بگیرید.' : 'پیش‌نمایش محاسبه نشد.');
     renderPolicyPreview(data);
-    status.textContent = 'پیش‌نمایش آماده است؛ سیاست‌نامه تغییر نکرده است.';
+    showStatus(status, 'پیش‌نمایش آماده است؛ سیاست‌نامه تغییر نکرده است.');
   } catch (error) {
-    if (revision === previewRevision) status.textContent = error.message;
+    if (revision === previewRevision) showStatus(status, error.message, 'error');
   } finally {
     button.disabled = false;
   }
@@ -291,13 +308,13 @@ async function previewPolicy() {
 async function submitPolicy(event) {
   event.preventDefault();
   const status = $('#policy-status');
-  const keyInput = $('#room-approver-key');
+  const keyInput = $('#approver-key');
   const button = $('#policy-submit');
   const room = state.room;
   if (!room) return;
-  const key = keyInput.value;
+  const key = keyInput.value.trim();
   if (!key) {
-    status.textContent = 'برای ثبت سیاست‌نامه، کلید مسئول تأیید را در صف تصمیم وارد کنید.';
+    showStatus(status, 'برای ثبت سیاست‌نامه، کلید مسئول تأیید را در نوار بالا وارد کنید.', 'error');
     keyInput.focus();
     return;
   }
@@ -306,7 +323,7 @@ async function submitPolicy(event) {
   const cacheKey = `policy:${room.policy.version}:${JSON.stringify(policy)}`;
   if (!actionKeys.has(cacheKey)) actionKeys.set(cacheKey, crypto.randomUUID());
   button.disabled = true;
-  status.textContent = 'در حال ثبت نسخهٔ جدید…';
+  showStatus(status, 'در حال ثبت نسخهٔ جدید…');
   try {
     const response = await fetch('/api/policy', {
       method: 'PUT',
@@ -315,7 +332,7 @@ async function submitPolicy(event) {
     });
     const result = await response.json();
     if (!response.ok) {
-      if (response.status === 401) { keyInput.value = ''; throw new Error('کلید معتبر نیست.'); }
+      if (response.status === 401) { keyInput.value = ''; throw new Error('کلید معتبر نیست؛ آن را در نوار بالا دوباره وارد کنید.'); }
       if (response.status === 403) throw new Error('نقش مسئول تأیید لازم است.');
       if (response.status === 409 || response.status === 422) {
         policyInputs.forEach((selector) => { const input = $(selector); if (input) input.dataset.dirty = ''; });
@@ -325,10 +342,10 @@ async function submitPolicy(event) {
     }
     actionKeys.delete(cacheKey);
     policyInputs.forEach((selector) => { const input = $(selector); if (input) input.dataset.dirty = ''; });
-    status.textContent = `نسخهٔ ${formatCount(result.result.policy.version)} سیاست‌نامه ثبت شد و واجدشرطی تصمیم‌ها دوباره سنجیده شد.`;
+    showStatus(status, `نسخهٔ ${formatCount(result.result.policy.version)} سیاست‌نامه ثبت شد و واجدشرطی تصمیم‌ها دوباره سنجیده شد.`);
     renderRoom(result.room);
   } catch (error) {
-    status.textContent = error.message || 'ارتباط قطع شد؛ دوباره تلاش کنید.';
+    showStatus(status, error.message || 'ارتباط قطع شد؛ دوباره تلاش کنید.', 'error');
   } finally {
     button.disabled = false;
   }
@@ -370,8 +387,9 @@ function renderCampaigns(campaigns) {
 async function activateCampaign(button) {
   const input = $('#approver-key');
   const status = $('#campaign-status');
-  if (!input.value) {
-    status.textContent = 'کلید مسئول تأیید لازم است.';
+  const key = input.value.trim();
+  if (!key) {
+    showStatus(status, 'کلید مسئول تأیید لازم است؛ آن را در نوار بالا وارد کنید.', 'error');
     input.focus();
     return;
   }
@@ -379,22 +397,23 @@ async function activateCampaign(button) {
   const id = button.dataset.campaignId;
   if (!activationKeys.has(id)) activationKeys.set(id, crypto.randomUUID());
   button.disabled = true;
+  showStatus(status, 'در حال ثبت…');
   try {
     const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/activate`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${input.value}`, 'Idempotency-Key': activationKeys.get(id) }
+      headers: { Authorization: `Bearer ${key}`, 'Idempotency-Key': activationKeys.get(id) }
     });
     const result = await response.json();
     if (!response.ok) {
-      const messages = { 401: 'کلید معتبر نیست.', 403: 'نقش مسئول تأیید لازم است.', 409: 'کمپین قبلاً تغییر کرده است.', 422: 'هزینه از سقف کمپین یا مشتری بیشتر است.' };
+      if (response.status === 401) input.value = '';
+      const messages = { 401: 'کلید معتبر نیست؛ آن را در نوار بالا دوباره وارد کنید.', 403: 'نقش مسئول تأیید لازم است.', 409: 'کمپین قبلاً تغییر کرده است.', 422: 'هزینه از سقف کمپین یا مشتری بیشتر است.' };
       throw new Error(messages[response.status] || result.error.message);
     }
-    status.textContent = 'کمپین در صف شبیه‌سازی ثبت شد؛ برای وضعیت نهایی به‌روزرسانی کنید.';
+    showStatus(status, 'کمپین در صف شبیه‌سازی ثبت شد؛ برای وضعیت نهایی به‌روزرسانی کنید.');
     renderCampaigns((await getJson('/api/campaigns')).campaigns);
   } catch (error) {
-    status.textContent = error.message || 'ارتباط قطع شد؛ با همان درخواست دوباره تلاش کنید.';
+    showStatus(status, error.message || 'ارتباط قطع شد؛ با همان درخواست دوباره تلاش کنید.', 'error');
   } finally {
-    input.value = '';
     button.disabled = false;
   }
 }
@@ -517,7 +536,7 @@ function renderCustomerDetail(customer) {
       <div class="chip-row">${Object.entries(customer.consent).map(([channel, allowed]) => `
         <span class="pill ${allowed ? 'pill--ok' : 'pill--bad'}">${escape(channel)} ${allowed ? 'مجاز' : 'لغو'}</span>`).join('')}</div>
       <ol class="timeline">${customer.timeline.map((event) => `
-        <li><span class="day">${escape(event.at.replace('T', ' '))}</span><strong>${escape(event.title)}</strong><small>${escape(event.type)}${event.channel ? ` · ${escape(event.channel)}` : ''}${event.amount ? ` · ${formatIrr(event.amount)}` : ''}</small></li>`).join('')}</ol>
+        <li><span class="day">${escape(formatDateTime(event.at))}</span><strong>${escape(event.title)}</strong><small>${escape(timelineLabels[event.type] || event.type)}${event.channel ? ` · ${escape(event.channel)}` : ''}${event.amount ? ` · ${formatIrr(event.amount)}` : ''}</small></li>`).join('')}</ol>
       ${renderExplanation(customer.explanation)}
     </article>`);
 }
@@ -650,7 +669,7 @@ $('#refresh-all').addEventListener('click', async (event) => {
   button.disabled = true;
   try {
     await load();
-    setText('#campaign-status', '');
+    showStatus($('#campaign-status'), '');
   } catch {
     showError(true);
   } finally {
@@ -664,20 +683,20 @@ $('#pilot-form').addEventListener('submit', async (event) => {
   const status = $('#pilot-status');
   const button = $('#pilot-submit');
   button.disabled = true;
-  const authorization = `Bearer ${input.value}`;
+  const authorization = `Bearer ${input.value.trim()}`;
   input.value = '';
   setHtml('#pilot-results', '');
-  status.textContent = 'در حال دریافت…';
+  showStatus(status, 'در حال دریافت…');
   try {
     const response = await fetch('/api/pilot/report', { headers: { Authorization: authorization } });
     if (!response.ok) {
-      status.textContent = response.status === 404 ? 'پایلوت فعال نیست.' : response.status === 401 ? 'کلید پایلوت معتبر نیست.' : 'دریافت گزارش ناموفق بود.';
+      showStatus(status, response.status === 404 ? 'پایلوت فعال نیست.' : response.status === 401 ? 'کلید پایلوت معتبر نیست.' : 'دریافت گزارش ناموفق بود.', 'error');
       return;
     }
     renderPilot(await response.json());
-    status.textContent = '';
+    showStatus(status, '');
   } catch {
-    status.textContent = 'دریافت گزارش ناموفق بود.';
+    showStatus(status, 'دریافت گزارش ناموفق بود.', 'error');
   } finally {
     button.disabled = false;
   }

@@ -65,6 +65,10 @@
           <h1 id="page-title">میز تصمیم</h1>
         </div>
         <div class="topbar-actions">
+          <label class="key-field" for="approver-key">
+            <span>کلید مسئول تأیید</span>
+            <input id="approver-key" type="password" autocomplete="off" dir="ltr" placeholder="••••••••••••">
+          </label>
           <span class="status-chip"><span class="status-dot"></span>دادهٔ دمو</span>
           <button class="btn btn--secondary btn--sm" id="refresh-all" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 10-2.3 5.7"/><path d="M20 5v5h-5"/></svg>
@@ -98,12 +102,8 @@
             <section class="panel room-queue-panel">
               <header class="panel-head">
                 <div><p class="eyebrow">صف تصمیم</p><h2>تصمیم‌هایی که منتظر شماست</h2></div>
-                <label class="field field--inline" for="room-approver-key">
-                  <span>کلید مسئول تأیید</span>
-                  <input id="room-approver-key" type="password" autocomplete="off" dir="ltr" placeholder="••••••••••••">
-                </label>
               </header>
-              <p class="note">برای تأیید، تعویق، رد یا اجرا کلید مسئول تأیید لازم است. کلید فقط در حافظهٔ همین صفحه می‌ماند و ذخیره نمی‌شود.</p>
+              <p class="note">برای تأیید، تعویق، رد، اجرا یا ثبت سیاست‌نامه، کلید مسئول تأیید را در نوار بالا وارد کنید. کلید فقط در حافظهٔ همین صفحه می‌ماند و ذخیره نمی‌شود.</p>
               <p id="room-status" class="status-line" role="status" aria-live="polite"></p>
               <div id="decision-queue" class="queue"></div>
             </section>
@@ -129,7 +129,7 @@
                   </div>
                 </form>
                 <p id="policy-status" class="status-line" role="status" aria-live="polite"></p>
-                <p id="policy-preview-status" class="status-line" role="status"></p>
+                <p id="policy-preview-status" class="status-line" role="status" aria-live="polite"></p>
                 <div id="policy-preview-result" class="policy-preview-result"></div>
               </section>
 
@@ -192,11 +192,7 @@
               <div><p class="eyebrow">اجرا</p><h2>کمپین‌های چندکاناله</h2></div>
               <span class="hint">۳ کمپین · شبیه‌سازی</span>
             </header>
-            <p class="note">هیچ پیام واقعی ارسال نمی‌شود. کلید فقط برای همان درخواست استفاده و پاک می‌شود.</p>
-            <label class="field" for="approver-key">
-              <span>کلید مسئول تأیید</span>
-              <input id="approver-key" type="password" autocomplete="off" dir="ltr" placeholder="••••••••••••">
-            </label>
+            <p class="note">هیچ پیام واقعی ارسال نمی‌شود؛ هر تأیید فقط یک شبیه‌سازی در صف ثبت می‌کند و کلید مسئول تأیید از نوار بالا خوانده می‌شود.</p>
             <p id="campaign-status" class="status-line" role="status" aria-live="polite"></p>
             <div id="campaigns" class="grid grid--3"></div>
           </section>

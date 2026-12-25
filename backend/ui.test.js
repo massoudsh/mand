@@ -71,7 +71,23 @@ test('customer intelligence renders RFM, offers, governance and 360 without a br
   const detail = element('#customer-detail').innerHTML;
   assert.ok(detail.includes('خرید ۶٫۲ میلیون ریالی'));
   assert.ok(detail.includes('whatsapp') && detail.includes('لغو'));
+  assert.ok(detail.includes('خرید') || detail.includes('کمپین'));
   assert.ok(!detail.includes('<script'));
+});
+
+test('timestamps are localized to Persian calendar instead of raw ISO slices', () => {
+  const { context } = mountApp();
+  const room = vm.runInContext("formatDateTime('2026-01-05T09:30:00+00:00')", context);
+  assert.ok(room.includes('۱۴۰۴') || room.includes('۱۴۰۳') || room.includes('۱۴۰۵'), room);
+  assert.ok(!room.includes('T') && !room.includes('2026'));
+  const synthetic = vm.runInContext("formatDateTime('2025-07-14T10:20')", context);
+  assert.ok(!synthetic.includes('T') && !synthetic.includes('2025'));
+  assert.equal(vm.runInContext("formatDateTime('')", context), '');
+  const node = { textContent: '', dataset: {} };
+  context.node = node;
+  vm.runInContext('showStatus(node, "خطا", "error")', context);
+  assert.equal(node.textContent, 'خطا');
+  assert.equal(node.dataset.tone, 'error');
 });
 
 test('market view shows exactly one rival table and one ranking, switching depth', () => {
@@ -179,14 +195,21 @@ test('shell has no duplicate ids, no duplicated rival containers and a self-host
   assert.ok(html.includes('rel="preload"') && html.includes('/fonts/Vazirmatn.woff2'));
   assert.ok(html.includes('data-view-panel="room"'));
   assert.ok(!html.includes('data-view-panel="overview"'));
-  for (const id of ['room-steps', 'room-meter', 'room-committed', 'decision-queue', 'policy-form', 'room-events', 'room-approver-key']) {
-    assert.ok(ids.includes(id), `${id} should exist in the room shell`);
+  for (const id of ['room-steps', 'room-meter', 'room-committed', 'decision-queue', 'policy-form', 'room-events', 'approver-key']) {
+    assert.ok(ids.includes(id), `${id} should exist in the shell`);
   }
+  assert.equal(ids.filter((id) => id.endsWith('approver-key')).length, 1, 'approver key input must be shared, not duplicated');
+  assert.ok(html.includes('class="key-field"'));
+  assert.ok(html.includes('aria-live="polite"') && html.includes('id="policy-preview-status"'));
 
   const css = fs.readFileSync(path.join(__dirname, '../frontend/styles.css'), 'utf8');
   assert.ok(css.includes('@font-face') && css.includes('/fonts/Vazirmatn.woff2'));
   assert.ok(css.includes('.btn--primary') && css.includes('.btn--secondary') && css.includes('.btn--sm'));
   assert.ok(!css.includes('fonts.googleapis'));
+  assert.ok(!/letter-spacing/.test(css), 'Persian typography must not use letter-spacing');
+  const sizes = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].map((match) => Number(match[1]));
+  assert.ok(sizes.every((size) => size >= 12), 'smallest type step should stay readable (>= 12px)');
+  assert.ok(css.includes('.status-line[data-tone="error"]'));
 
   const font = fs.readFileSync(path.join(__dirname, '../frontend/fonts/Vazirmatn.woff2'));
   assert.equal(font.subarray(0, 4).toString(), 'wOF2');
