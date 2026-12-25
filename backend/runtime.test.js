@@ -116,9 +116,23 @@ test('HTTP contracts: roles, concurrency, explanation, readiness and safe errors
   }
   const comparison = await (await fetch(base + '/api/comparison')).json();
   assert.ok(comparison.gaps.every((g) => g.sourceType === 'estimated' && g.sourceDate));
-  assert.equal((await fetch(base + '/api/campaigns/%zz/activate', { method: 'POST' })).status, 405);
+  assert.equal((await fetch(base + '/api/campaigns/%zz/activate', { method: 'POST' })).status, 404);
   assert.equal((await fetch(base + '/package.json')).status, 404);
-  assert.equal((await fetch(base + '/api/health', { method: 'DELETE' })).status, 405);
+  const wrongMethod = await fetch(base + '/api/health', { method: 'DELETE' });
+  assert.equal(wrongMethod.status, 405);
+  assert.equal(wrongMethod.headers.get('allow'), 'GET');
+  const index = await fetch(base + '/api');
+  assert.equal(index.status, 200);
+  const meta = await index.json();
+  assert.equal(meta.name, 'mand');
+  assert.ok(meta.endpoints.some((route) => route.method === 'GET' && route.path === '/api/room'));
+  assert.ok(meta.endpoints.some((route) => route.method === 'PUT' && route.path === '/api/policy' && route.auth === 'approver'));
+  assert.ok(meta.endpoints.every((route) => route.path.startsWith('/api')));
+  const html = await fetch(base + '/');
+  assert.equal(html.headers.get('x-frame-options'), 'DENY');
+  assert.equal(html.headers.get('x-content-type-options'), 'nosniff');
+  assert.ok(html.headers.get('content-security-policy').includes("default-src 'self'"));
+  assert.ok(html.headers.get('permissions-policy').includes('camera=()'));
   sql(store, 'DROP TABLE campaigns');
   assert.equal((await fetch(base + '/api/ready')).status, 503);
   const failure = await fetch(base + '/api/campaigns');
